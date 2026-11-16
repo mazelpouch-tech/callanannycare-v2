@@ -170,8 +170,8 @@ export default function NannyLayout() {
           )}
         </nav>
 
-        {/* Role switcher — only shown for Doha */}
-        {isAdmin && nannyProfile?.name?.toLowerCase().startsWith('doha') && (
+        {/* Role switcher — for dual-role users (nanny + admin/supervisor, e.g. Doha, Yasmine) */}
+        {isAdmin && isNanny && !isImpersonating && (
           <div className="px-4 pb-2">
             <button
               onClick={() => { setSidebarOpen(false); navigate(isSupervisor ? "/supervisor" : "/admin"); }}
@@ -272,8 +272,8 @@ export default function NannyLayout() {
                     <span>{t("nanny.layout.myProfile")}</span>
                   </NavLink>
 
-                  {/* Switch role — only for Doha */}
-                  {isAdmin && nannyProfile?.name?.toLowerCase().startsWith('doha') && (
+                  {/* Switch role — for dual-role users (nanny + admin/supervisor) */}
+                  {isAdmin && isNanny && !isImpersonating && (
                     <button
                       onClick={() => { setProfileDropdownOpen(false); navigate(isSupervisor ? "/supervisor" : "/admin"); }}
                       className="flex items-center gap-3 px-4 py-2.5 text-sm text-violet-700 hover:bg-violet-50 transition-colors w-full"

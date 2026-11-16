@@ -358,6 +358,27 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
       `;
     }
 
+    // Seed Yasmine's admin account if missing — same supervision capabilities as Doha.
+    // Her admin login is linked to her nanny account by email, so look the email up from the nannies table.
+    // Role copies Doha's current role (managed via Admin Users page); password/role are never reset here.
+    const yasmineNanny = await sql`
+      SELECT email FROM nannies
+      WHERE LOWER(name) LIKE 'yasmin%' AND email IS NOT NULL AND email <> '' AND status = 'active'
+      ORDER BY id ASC LIMIT 1
+    ` as { email: string }[];
+    if (yasmineNanny.length > 0) {
+      const yasmineEmail = yasmineNanny[0].email.toLowerCase();
+      const yasmineCheck = await sql`SELECT id FROM admin_users WHERE LOWER(email) = ${yasmineEmail}` as { id: number }[];
+      if (yasmineCheck.length === 0) {
+        const dohaRole = await sql`SELECT role FROM admin_users WHERE LOWER(email) = 'dohaelktam@gmail.com' AND is_active = true` as { role: string }[];
+        const yasmineRole = dohaRole[0]?.role === 'super_admin' ? 'admin' : (dohaRole[0]?.role || 'supervisor');
+        await sql`
+          INSERT INTO admin_users (name, email, password, role, is_active)
+          VALUES ('Yasmine', ${yasmineEmail}, 'yasmine2024', ${yasmineRole}, true)
+        `;
+      }
+    }
+
     // Delete old generic nannies and replace with real ones
     await sql`DELETE FROM nannies WHERE name IN ('Fatima Zahra', 'Amina Benali', 'Sara Tazi', 'Khadija Alami', 'Nadia Moussaoui', 'Houda El Fassi', 'Fatima Zahra El Idrissi', 'Amina Bouziane', 'Sara Lamrani', 'Khadija Ait Ouahmane', 'Nadia Berrada', 'Houda Chraibi')`;
 
