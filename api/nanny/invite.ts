@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
-import { hashSecret, isValidPin } from '../_passwords.js';
+import { hashPin, isValidPin } from '../_passwords.js';
 import crypto from 'crypto';
 import { ensureAuthTables, getSession, isStaff, deny, siteBase } from '../_auth.js';
 import type { DbNanny } from '@/types';
@@ -189,7 +189,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await ensureAuthTables(sql); // the PIN column must be wide enough for a hash
       const updated = await sql`
         UPDATE nannies SET
-          pin = ${await hashSecret(pin)},
+          pin = ${await hashPin(pin)},
           name = COALESCE(${name || null}, name),
           age = COALESCE(${age || null}, age),
           phone = COALESCE(${phone || null}, phone),

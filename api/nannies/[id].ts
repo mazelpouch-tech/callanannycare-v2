@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
-import { hashSecret, isValidPin } from '../_passwords.js';
+import { hashPin, isValidPin } from '../_passwords.js';
 import { getSession, isStaff, deny, publicNanny, staffNanny, revokeSessions } from '../_auth.js';
 import type { DbNanny, NannyStatus } from '@/types';
 
@@ -97,7 +97,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // An empty PIN means "leave it as it is"
       if (pin && !isValidPin(pin)) return res.status(400).json({ error: 'PIN must be 4-6 digits' });
-      const pinHash = pin ? await hashSecret(pin) : null;
+      const pinHash = pin ? await hashPin(pin) : null;
       const result = await sql`
         UPDATE nannies SET
           name = COALESCE(${name}, name),

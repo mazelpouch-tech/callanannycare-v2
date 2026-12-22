@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
 import { createSession, throttleKeys, isThrottled, recordAttempt, clearAttempts, THROTTLED } from '../_auth.js';
-import { verifySecret } from '../_passwords.js';
+import { verifyPin } from '../_passwords.js';
 import type { DbNanny, DbAdminUser } from '@/types';
 
 interface NannyLoginBody {
@@ -30,7 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     ` as DbNanny[];
 
     // Emails are not unique in the table, so the PIN decides between profiles sharing one
-    const matches = await Promise.all((candidates.length ? candidates : [null]).map((n) => verifySecret(pin, n?.pin)));
+    const matches = await Promise.all((candidates.length ? candidates : [null]).map((n) => verifyPin(pin, n?.pin)));
     const nanny = candidates[matches.indexOf(true)];
 
     if (!nanny) {
