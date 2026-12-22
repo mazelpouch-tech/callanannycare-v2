@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from "react";
 import { Clock, X, ArrowRight, Loader2, CheckCircle, Pencil, Check, Plus, Minus } from "lucide-react";
 import type { Booking } from "@/types";
-import { calcBookedHours, parseTimeToHours, TIME_SLOTS } from "@/utils/shiftHelpers";
+import { calcClientPrice, calcTotalBookedHours, parseTimeToHours, TIME_SLOTS } from "@/utils/shiftHelpers";
 
 export interface DaySchedule {
   date: string;
@@ -41,26 +41,6 @@ function formatShortDate(dateStr: string): string {
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
-const TAXI_FEE = 10; // EUR flat fee for evening/night bookings (7 PM – 7 AM)
-
-function calcHours(startTime: string, endTime: string): number {
-  const s = parseTimeToHours(startTime);
-  const e = parseTimeToHours(endTime);
-  if (s === null || e === null) return 0;
-  return e > s ? e - s : (24 - s) + e;
-}
-
-function isEveningShift(startTime: string, endTime: string): boolean {
-  const s = parseTimeToHours(startTime);
-  const e = parseTimeToHours(endTime);
-  if (s === null || e === null) return false;
-  const sH = Math.floor(s);
-  const eH = Math.floor(e);
-  const eM = Math.round((e - eH) * 60);
-  const isOvernight = e <= s;
-  return isOvernight || sH >= 19 || sH < 7 || eH > 19 || (eH === 19 && eM > 0);
-}
-
 export default function ExtendBookingModal({
   booking,
   rate = 10,
@@ -87,9 +67,10 @@ export default function ExtendBookingModal({
   );
   const isMultiDay = dates.length > 1;
 
-  const currentHours = calcBookedHours(
+  const currentHours = calcTotalBookedHours(
     booking.startTime,
     booking.endTime,
+    booking.extraTimes,
     booking.date,
     booking.endDate
   );
@@ -103,9 +84,8 @@ export default function ExtendBookingModal({
       const override = perDayMode ? dayOverrides[i] : undefined;
       const dayStart = override?.startTime || baseStart;
       const dayEnd = override?.endTime || baseEnd;
-      const hours = calcHours(dayStart, dayEnd);
-      const taxiFee = isEveningShift(dayStart, dayEnd) ? TAXI_FEE : 0;
-      return { date, startTime: dayStart, endTime: dayEnd, price: Math.round(rate * hours) + taxiFee };
+      const price = calcClientPrice(dayStart, dayEnd, booking.extraTimes, undefined, undefined, rate).total;
+      return { date, startTime: dayStart, endTime: dayEnd, price };
     });
   }, [dates, newStartTime, newEndTime, perDayMode, dayOverrides, booking, rate]);
 
@@ -117,7 +97,7 @@ export default function ExtendBookingModal({
     const hasOverrides = perDayMode && Object.keys(dayOverrides).length > 0;
     if (!hasBaseChange && !hasOverrides) return null;
 
-    const totalHours = perDaySchedule.reduce((sum, d) => sum + calcHours(d.startTime, d.endTime), 0);
+    const totalHours = perDaySchedule.reduce((sum, d) => sum + calcTotalBookedHours(d.startTime, d.endTime, booking.extraTimes), 0);
     if (totalHours <= 0) return null;
 
     const newTotalPrice = perDaySchedule.reduce((sum, d) => sum + d.price, 0);

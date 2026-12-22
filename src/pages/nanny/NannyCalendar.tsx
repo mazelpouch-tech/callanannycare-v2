@@ -37,6 +37,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import ExtendBookingModal from "../../components/ExtendBookingModal";
 import ForwardBookingModal from "../../components/ForwardBookingModal";
 import type { Booking, BookingStatus } from "@/types";
+import { calcClientPrice } from "@/utils/shiftHelpers";
 
 const TIME_SLOTS: { value: string; label: string }[] = [];
 for (let i = 0; i < 96; i++) {
@@ -46,9 +47,6 @@ for (let i = 0; i < 96; i++) {
   const mm = String(m).padStart(2, "0");
   TIME_SLOTS.push({ value: `${h}:${mm}`, label: `${hh}h${mm}` });
 }
-
-const RATE = 10;
-const TAXI_FEE = 10;
 
 const parseTime = (t: string) => {
   if (!t) return "";
@@ -124,17 +122,9 @@ export default function NannyCalendar() {
     const startLabel = TIME_SLOTS.find((s) => s.value === editForm.startTime)?.label || editForm.startTime;
     const endLabel = TIME_SLOTS.find((s) => s.value === editForm.endTime)?.label || editForm.endTime;
 
-    const [sh, sm] = (editForm.startTime || "0:0").split(":").map(Number);
-    const [eh, em] = (editForm.endTime || "0:0").split(":").map(Number);
-    const startH = sh + sm / 60;
-    const endH = eh + em / 60;
-    const hours = endH > startH ? endH - startH : 24 - startH + endH;
-    const startDateObj = new Date(editForm.startDate);
-    const endDateObj = editForm.endDate ? new Date(editForm.endDate) : startDateObj;
-    const dayCount = Math.max(1, Math.round((endDateObj.getTime() - startDateObj.getTime()) / 86400000) + 1);
-    const isEvening = endH <= startH || sh >= 19 || sh < 7 || eh > 19 || (eh === 19 && em > 0);
-    const taxiFee = isEvening ? TAXI_FEE * dayCount : 0;
-    const totalPrice = RATE * hours * dayCount + taxiFee;
+    const totalPrice = calcClientPrice(
+      startLabel, endLabel, editBooking.extraTimes, editForm.startDate, editForm.endDate || null
+    ).total;
 
     try {
       await updateBooking(editBooking.id, {

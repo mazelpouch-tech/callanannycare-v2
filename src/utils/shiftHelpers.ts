@@ -136,6 +136,48 @@ function isEveningShift(startHour: number, endHour: number): boolean {
   return endHour <= startHour || startHour >= 19 || startHour < 7 || endHour > 19 || endHour <= 7;
 }
 
+export const CLIENT_RATE = 10; // EUR/hr charged to parents
+export const EVENING_SUPPLEMENT = 10; // EUR per day when any slot touches 7 PM – 7 AM
+
+export interface ClientPrice {
+  hours: number;      // all slots × all days
+  days: number;
+  eveningFee: number;
+  total: number;
+}
+
+/** What the parent pays: every time slot, on every day, plus one evening supplement per day. */
+export function calcClientPrice(
+  startTime: string,
+  endTime: string,
+  extraTimes?: Array<{ startTime: string; endTime: string }> | null,
+  startDate?: string,
+  endDate?: string | null,
+  rate: number = CLIENT_RATE
+): ClientPrice {
+  const days = calcDayCount(startDate, endDate);
+  const hours = calcTotalBookedHours(startTime, endTime, extraTimes, startDate, endDate);
+  const isEvening = [{ startTime, endTime }, ...(extraTimes || [])].some((slot) => {
+    const s = parseTimeToHours(slot.startTime);
+    const e = parseTimeToHours(slot.endTime);
+    return s !== null && e !== null && isEveningShift(s, e);
+  });
+  const eveningFee = isEvening ? EVENING_SUPPLEMENT * days : 0;
+  return { hours, days, eveningFee, total: Math.round(rate * hours) + eveningFee };
+}
+
+/** Parse the DB's extra_times JSON column into time slots (empty when missing or malformed). */
+export function parseExtraTimes(json?: string | null): Array<{ startTime: string; endTime: string }> {
+  if (!json) return [];
+  try {
+    const arr = JSON.parse(json);
+    if (!Array.isArray(arr)) return [];
+    return arr.map((t: { start_time: string; end_time: string }) => ({ startTime: t.start_time, endTime: t.end_time }));
+  } catch {
+    return [];
+  }
+}
+
 /** Check if two time ranges overlap, handling overnight shifts (e.g. 20h00-02h00) */
 export function timesOverlap(start1: string, end1: string, start2: string, end2: string): boolean {
   const s1 = parseTimeToHours(start1);

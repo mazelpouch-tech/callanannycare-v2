@@ -19,7 +19,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { useData } from "../../context/DataContext";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
-import { calcTotalBookedHours, parseTimeToHours } from "@/utils/shiftHelpers";
+import { calcTotalBookedHours, calcClientPrice, parseTimeToHours } from "@/utils/shiftHelpers";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
 
@@ -62,7 +62,8 @@ function bookingHasTaxi(b: Booking): boolean {
   if (startH == null || endH == null) return false;
   // Compare hours per day, not the total across a multi-day booking
   const hoursPerDay = hoursForBooking(b) / bookingDayCount(b);
-  return startH >= 19 || startH < 7 || endH >= 19 || endH < 7 || hoursPerDay > 12;
+  return startH >= 19 || startH < 7 || endH >= 19 || endH < 7 || hoursPerDay > 12
+    || calcClientPrice(b.startTime, b.endTime, b.extraTimes).eveningFee > 0;
 }
 
 function bookingDayCount(b: Booking): number {

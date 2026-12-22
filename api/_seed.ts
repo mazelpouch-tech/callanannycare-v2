@@ -3,7 +3,6 @@ import { getDb } from './_db.js';
 
 interface CountRow { count: string }
 interface RateRow { rate: number }
-interface BookingRow { id: number; start_time: string; end_time: string; date: string; end_date: string | null; total_price: number }
 
 export default async function seedHandler(req: VercelRequest, res: VercelResponse) {
   const sql = getDb();
@@ -297,49 +296,6 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
     }
     // ────────────────────────────────────────────────────────────────
 
-    // ─── Price Repair ─────────────────────────────────────────────
-    const REPAIR_RATE = 10;
-    const REPAIR_TAXI = 10;
-    let repaired = 0;
-    const bookingsToCheck = await sql`
-      SELECT id, start_time, end_time, date, end_date, COALESCE(total_price, 0) as total_price
-      FROM bookings
-      WHERE start_time LIKE '%h%' AND end_time LIKE '%h%'
-        AND start_time != '' AND end_time != ''
-    ` as BookingRow[];
-
-    for (const b of bookingsToCheck) {
-      try {
-        const [sh, sm] = b.start_time.split('h').map(Number);
-        const [eh, em] = b.end_time.split('h').map(Number);
-        if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) continue;
-        const startDec = sh + sm / 60;
-        const endDec = eh + em / 60;
-        const isOvernight = endDec <= startDec;
-        const hours = isOvernight ? (24 - startDec) + endDec : endDec - startDec;
-        if (hours <= 0) continue;
-
-        let dayCount = 1;
-        if (b.end_date && b.end_date !== b.date) {
-          const startMs = new Date(b.date).getTime();
-          const endMs = new Date(b.end_date).getTime();
-          if (!isNaN(startMs) && !isNaN(endMs)) {
-            dayCount = Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
-          }
-        }
-
-        const isEvening = isOvernight || sh >= 19 || sh < 7 || eh > 19 || (eh === 19 && em > 0);
-        const taxiFee = isEvening ? REPAIR_TAXI * dayCount : 0;
-        const expectedPrice = Math.round(REPAIR_RATE * hours * dayCount + taxiFee);
-
-        if (expectedPrice > 0 && b.total_price !== expectedPrice) {
-          await sql`UPDATE bookings SET total_price = ${expectedPrice} WHERE id = ${b.id}`;
-          repaired++;
-        }
-      } catch { /* skip unparseable */ }
-    }
-    // ────────────────────────────────────────────────────────────────
-
     // Seed default admin user if none exists
     const adminExists = await sql`SELECT COUNT(*) as count FROM admin_users` as CountRow[];
     if (parseInt(adminExists[0].count) === 0) {
@@ -401,14 +357,12 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
     const existing = await sql`SELECT COUNT(*) as count FROM nannies` as CountRow[];
     const parts: string[] = [];
     if (needsMigration) parts.push(`MAD→EUR migration: ${migrated} booking(s) converted, nanny rates updated to 10€/hr`);
-    if (repaired > 0) parts.push(`Price repair: ${repaired} booking(s) recalculated`);
     if (parts.length === 0) parts.push('Database up to date');
 
     return res.status(200).json({
       message: parts.join('. ') + '.',
       nannies: parseInt(existing[0].count),
       migrated: needsMigration,
-      repaired,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown error';

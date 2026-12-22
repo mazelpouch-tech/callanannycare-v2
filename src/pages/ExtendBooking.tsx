@@ -9,7 +9,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
-import { calcBookedHours, parseTimeToHours, TIME_SLOTS } from "@/utils/shiftHelpers";
+import { calcClientPrice, calcTotalBookedHours, parseExtraTimes, parseTimeToHours, TIME_SLOTS } from "@/utils/shiftHelpers";
 
 const API = import.meta.env.VITE_API_URL || "";
 
@@ -24,6 +24,7 @@ interface BookingData {
   start_time: string;
   end_time: string;
   total_price: number;
+  extra_times: string | null;
   status: string;
   nanny_name: string;
   nanny_image: string;
@@ -147,20 +148,23 @@ export default function ExtendBooking() {
   // Extension calculation
   const extension = useMemo(() => {
     if (!newEndTime || !booking) return null;
-    const currentHours = calcBookedHours(
+    const extraTimes = parseExtraTimes(booking.extra_times);
+    const currentHours = calcTotalBookedHours(
       booking.start_time,
       booking.end_time,
+      extraTimes,
       booking.date,
       booking.end_date
     );
-    const newHours = calcBookedHours(
+    const { hours: newHours, total: newTotalPrice } = calcClientPrice(
       booking.start_time,
       newEndTime,
+      extraTimes,
       booking.date,
-      booking.end_date
+      booking.end_date,
+      rate
     );
     const additionalHours = newHours - currentHours;
-    const newTotalPrice = Math.round(rate * newHours);
     const additionalCost = newTotalPrice - (booking.total_price || 0);
     return { currentHours, newHours, additionalHours, newTotalPrice, additionalCost };
   }, [newEndTime, booking, rate]);
@@ -370,7 +374,7 @@ export default function ExtendBooking() {
                     {booking.start_time} - {booking.end_time}
                   </span>
                   <span className="text-xs text-gray-400">
-                    ({calcBookedHours(booking.start_time, booking.end_time, booking.date, booking.end_date)}h)
+                    ({calcTotalBookedHours(booking.start_time, booking.end_time, parseExtraTimes(booking.extra_times), booking.date, booking.end_date)}h)
                   </span>
                   <ArrowRight className="w-3 h-3 text-gray-300" />
                   <span className="text-sm font-semibold text-gray-900">

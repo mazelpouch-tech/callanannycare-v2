@@ -21,6 +21,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
+import { calcClientPrice, parseExtraTimes } from "@/utils/shiftHelpers";
 
 const API = import.meta.env.VITE_API_URL || "";
 
@@ -196,9 +197,6 @@ for (let i = 0; i < 96; i++) {
   TIME_SLOTS.push({ value: `${h}:${mm}`, label: `${hh}h${mm}` });
 }
 
-const RATE = 10;
-const TAXI_FEE = 10;
-
 const statusConfig: Record<string, { color: string; bg: string; border: string }> = {
   pending: { color: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200" },
   confirmed: { color: "text-blue-700", bg: "bg-blue-50", border: "border-blue-200" },
@@ -272,17 +270,9 @@ export default function BookingStatus() {
     const endLabel = TIME_SLOTS.find(ts => ts.value === editForm.endTime)?.label || editForm.endTime;
 
     // Recalculate price
-    const [sh, sm] = (editForm.startTime || "0:0").split(":").map(Number);
-    const [eh, em] = (editForm.endTime || "0:0").split(":").map(Number);
-    const startH = sh + sm / 60;
-    const endH = eh + em / 60;
-    const hours = endH > startH ? endH - startH : (24 - startH) + endH;
-    const startDate = new Date(editForm.startDate);
-    const endDate = editForm.endDate ? new Date(editForm.endDate) : startDate;
-    const dayCount = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1);
-    const isEvening = endH <= startH || sh >= 19 || sh < 7 || eh > 19 || (eh === 19 && em > 0);
-    const taxiFee = isEvening ? TAXI_FEE * dayCount : 0;
-    const totalPrice = RATE * hours * dayCount + taxiFee;
+    const totalPrice = calcClientPrice(
+      startLabel, endLabel, parseExtraTimes(booking.extra_times), editForm.startDate, editForm.endDate || null
+    ).total;
 
     try {
       const res = await fetch(`${API}/api/bookings/${id}`, {

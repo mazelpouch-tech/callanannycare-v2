@@ -5,7 +5,7 @@ import {
   calcNannyPayBreakdown,
   estimateNannyPayBreakdown,
   calcActualHoursWorked,
-  calcBookedHours,
+  calcTotalBookedHours,
   HOURLY_RATE,
 } from './shiftHelpers';
 
@@ -30,7 +30,7 @@ function capitalize(s: string): string {
  *  Uses actual clock hours when clocked in/out, otherwise uses scheduled shift hours. */
 function bestHours(b: Booking): number {
   if (b.clockIn && b.clockOut) return calcActualHoursWorked(b.clockIn, b.clockOut);
-  return calcBookedHours(b.startTime, b.endTime, b.date, b.endDate);
+  return calcTotalBookedHours(b.startTime, b.endTime, b.extraTimes, b.date, b.endDate);
 }
 
 export interface PayrollOptions {
@@ -74,11 +74,11 @@ export function exportPayrollExcel(
     .map((b) => {
       const clocked = !!(b.clockIn && b.clockOut);
       const clockHours = clocked ? calcActualHoursWorked(b.clockIn!, b.clockOut!) : 0;
-      const scheduledHours = calcBookedHours(b.startTime, b.endTime, b.date, b.endDate);
+      const scheduledHours = calcTotalBookedHours(b.startTime, b.endTime, b.extraTimes, b.date, b.endDate);
       const hoursWorked = clocked ? clockHours : scheduledHours;
 
       const actualPay = calcNannyPayBreakdown(b);
-      const estimatedPay = estimateNannyPayBreakdown(b.startTime, b.endTime, b.date, b.endDate);
+      const estimatedPay = estimateNannyPayBreakdown(b.startTime, b.endTime, b.date, b.endDate, b.extraTimes);
       const pay = actualPay.total > 0 ? actualPay : estimatedPay;
 
       return {
@@ -153,11 +153,11 @@ export function exportPayrollExcel(
 
     const clocked = !!(b.clockIn && b.clockOut);
     if (clocked) s.clockHours += calcActualHoursWorked(b.clockIn!, b.clockOut!);
-    s.scheduledHours += calcBookedHours(b.startTime, b.endTime, b.date, b.endDate);
+    s.scheduledHours += calcTotalBookedHours(b.startTime, b.endTime, b.extraTimes, b.date, b.endDate);
     s.totalHours += bestHours(b);
 
     const actualPay = calcNannyPayBreakdown(b);
-    const estimatedPay = estimateNannyPayBreakdown(b.startTime, b.endTime, b.date, b.endDate);
+    const estimatedPay = estimateNannyPayBreakdown(b.startTime, b.endTime, b.date, b.endDate, b.extraTimes);
     const pay = actualPay.total > 0 ? actualPay : estimatedPay;
 
     s.basePay += pay.basePay;

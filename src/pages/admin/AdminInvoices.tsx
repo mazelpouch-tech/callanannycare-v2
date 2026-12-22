@@ -12,7 +12,7 @@ import { useExchangeRate } from "@/hooks/useExchangeRate";
 import PhoneInput from "../../components/PhoneInput";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
-import { calcTotalBookedHours, calcDayCount, parseTimeToHours } from "@/utils/shiftHelpers";
+import { calcTotalBookedHours, calcClientPrice, calcDayCount, parseTimeToHours } from "@/utils/shiftHelpers";
 
 const SERVICE_RATE = 10; // €/hr — client rate (same as booking page)
 const TAXI_FEE = 10;
@@ -255,14 +255,18 @@ export default function AdminInvoices() {
     if (outTime <= inTime) outTime.setDate(outTime.getDate() + 1);
     const ms = outTime.getTime() - inTime.getTime();
     if (ms <= 0) return null;
-    const hoursPerDay = ms / 3600000;
+    // The form only edits the main slot; include any extra slots saved on the booking
+    const extraTimes = formData.id ? bookings.find((b) => b.id === formData.id)?.extraTimes : null;
+    const slotLabel = (time: string) => time.replace(":", "h");
+    const perDay = calcClientPrice(slotLabel(formData.clockIn), slotLabel(formData.clockOut), extraTimes);
+    const hoursPerDay = perDay.hours;
     const days = calcDayCount(formData.date, formData.endDate || null);
     const hours = hoursPerDay * days;
     const base = Math.round(hours * SERVICE_RATE);
     // Evening supplement if any part of the shift falls in night hours (7 PM – 7 AM)
     const inHour = inTime.getHours();
     const outHour = outTime.getHours();
-    const isNight = inHour >= 19 || inHour < 7 || outHour >= 19 || outHour < 7 || hoursPerDay > 12;
+    const isNight = inHour >= 19 || inHour < 7 || outHour >= 19 || outHour < 7 || hoursPerDay > 12 || perDay.eveningFee > 0;
     const taxi = isNight ? TAXI_FEE * days : 0;
     return { days, hoursPerDay, hours, base, isNight, taxi, total: base + taxi };
   };

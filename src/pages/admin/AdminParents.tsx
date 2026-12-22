@@ -30,7 +30,7 @@ import {
 import { format, parseISO, startOfMonth, endOfMonth, subDays } from "date-fns";
 import { useData } from "../../context/DataContext";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
-import { calcTotalBookedHours, getSaturdayPeriod, formatPeriodLabel, toDateStr, parseTimeToHours } from "@/utils/shiftHelpers";
+import { calcTotalBookedHours, calcClientPrice, getSaturdayPeriod, formatPeriodLabel, toDateStr, parseTimeToHours } from "@/utils/shiftHelpers";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
 
@@ -59,7 +59,6 @@ const statusConfig: Record<string, { label: string; cls: string }> = {
   cancelled: { label: "Cancelled", cls: "bg-red-50 text-red-700 border border-red-200" },
 };
 
-const SERVICE_RATE = 10; // €/hr
 const TAXI_FEE = 10;
 
 // 24h time slots from 06:00 to 05:45 (business-day ordering, 15-min steps)
@@ -84,7 +83,8 @@ function bookingHasTaxi(b: Booking): boolean {
   if (startH == null || endH == null) return false;
   // Compare hours per day, not the total across a multi-day booking
   const hoursPerDay = hoursForBooking(b) / bookingDayCount(b);
-  return startH >= 19 || startH < 7 || endH >= 19 || endH < 7 || hoursPerDay > 12;
+  return startH >= 19 || startH < 7 || endH >= 19 || endH < 7 || hoursPerDay > 12
+    || calcClientPrice(b.startTime, b.endTime, b.extraTimes).eveningFee > 0;
 }
 
 /** Number of days a booking spans (for multi-day taxi fees) */
@@ -202,21 +202,7 @@ export default function AdminParents() {
     try {
       for (let i = 0; i < active.length; i++) {
         const b = active[i];
-        // Calculate new price for this booking
-        const sH = parseInt(bulkModifyStart.split("h")[0]);
-        const sM = parseInt(bulkModifyStart.split("h")[1] || "0");
-        const eH = parseInt(bulkModifyEnd.split("h")[0]);
-        const eM = parseInt(bulkModifyEnd.split("h")[1] || "0");
-        const startDec = sH + sM / 60;
-        const endDec = eH + eM / 60;
-        const hours = endDec > startDec ? endDec - startDec : (24 - startDec) + endDec;
-        const days = b.endDate && b.endDate !== b.date
-          ? Math.max(1, Math.round((new Date(b.endDate).getTime() - new Date(b.date).getTime()) / 86400000) + 1)
-          : 1;
-        const isOvernight = endDec <= startDec;
-        const isEvening = isOvernight || sH >= 19 || sH < 7 || eH > 19 || (eH === 19 && eM > 0);
-        const taxiFee = isEvening ? TAXI_FEE * days : 0;
-        const newPrice = Math.round(SERVICE_RATE * hours * days) + taxiFee;
+        const newPrice = calcClientPrice(bulkModifyStart, bulkModifyEnd, b.extraTimes, b.date, b.endDate).total;
 
         await updateBooking(b.id, {
           startTime: bulkModifyStart,
@@ -236,21 +222,7 @@ export default function AdminParents() {
     if (!modifyingBooking || !modifyStart || !modifyEnd) return;
     setModifySaving(true);
     try {
-      const rate = SERVICE_RATE;
-      const startH = parseFloat(modifyStart.replace("h", ".").replace(/(\d{2})\.(\d{2})/, (_, h, m) => String(parseInt(h) + parseInt(m) / 60)));
-      const endH = parseFloat(modifyEnd.replace("h", ".").replace(/(\d{2})\.(\d{2})/, (_, h, m) => String(parseInt(h) + parseInt(m) / 60)));
-      const hours = endH > startH ? endH - startH : (24 - startH) + endH;
-      const days = modifyingBooking.endDate && modifyingBooking.endDate !== modifyingBooking.date
-        ? Math.max(1, Math.round((new Date(modifyingBooking.endDate).getTime() - new Date(modifyingBooking.date).getTime()) / 86400000) + 1)
-        : 1;
-      // Check evening hours for taxi fee
-      const sH = parseInt(modifyStart.split("h")[0]);
-      const eH = parseInt(modifyEnd.split("h")[0]);
-      const eM = parseInt(modifyEnd.split("h")[1] || "0");
-      const isOvernight = (eH + eM / 60) <= sH;
-      const isEvening = isOvernight || sH >= 19 || sH < 7 || eH > 19 || (eH === 19 && eM > 0);
-      const taxiFee = isEvening ? TAXI_FEE * days : 0;
-      const newPrice = Math.round(rate * hours * days) + taxiFee;
+      const newPrice = calcClientPrice(modifyStart, modifyEnd, modifyingBooking.extraTimes, modifyingBooking.date, modifyingBooking.endDate).total;
 
       await updateBooking(modifyingBooking.id, {
         startTime: modifyStart,
@@ -1418,22 +1390,10 @@ function sharePdf(){
         let previewTotal = 0;
         let previewTaxiTotal = 0;
         if (bulkModifyStart && bulkModifyEnd) {
-          const sH = parseInt(bulkModifyStart.split("h")[0]);
-          const sM = parseInt(bulkModifyStart.split("h")[1] || "0");
-          const eH = parseInt(bulkModifyEnd.split("h")[0]);
-          const eM = parseInt(bulkModifyEnd.split("h")[1] || "0");
-          const startDec = sH + sM / 60;
-          const endDec = eH + eM / 60;
-          const hours = endDec > startDec ? endDec - startDec : (24 - startDec) + endDec;
-          const isOvernight = endDec <= startDec;
-          const isEvening = isOvernight || sH >= 19 || sH < 7 || eH > 19 || (eH === 19 && eM > 0);
           active.forEach((b) => {
-            const days = b.endDate && b.endDate !== b.date
-              ? Math.max(1, Math.round((new Date(b.endDate).getTime() - new Date(b.date).getTime()) / 86400000) + 1)
-              : 1;
-            const taxiFee = isEvening ? TAXI_FEE * days : 0;
-            previewTaxiTotal += taxiFee;
-            previewTotal += Math.round(SERVICE_RATE * hours * days) + taxiFee;
+            const price = calcClientPrice(bulkModifyStart, bulkModifyEnd, b.extraTimes, b.date, b.endDate);
+            previewTaxiTotal += price.eveningFee;
+            previewTotal += price.total;
           });
         }
         const currentTotal = active.reduce((s, b) => s + (b.totalPrice || 0), 0);
@@ -1635,20 +1595,10 @@ function sharePdf(){
 
               {/* Preview new price */}
               {modifyStart && modifyEnd && (() => {
-                const sH = parseInt(modifyStart.split("h")[0]);
-                const sM = parseInt(modifyStart.split("h")[1] || "0");
-                const eH = parseInt(modifyEnd.split("h")[0]);
-                const eM = parseInt(modifyEnd.split("h")[1] || "0");
-                const startDec = sH + sM / 60;
-                const endDec = eH + eM / 60;
-                const hours = endDec > startDec ? endDec - startDec : (24 - startDec) + endDec;
-                const days = modifyingBooking.endDate && modifyingBooking.endDate !== modifyingBooking.date
-                  ? Math.max(1, Math.round((new Date(modifyingBooking.endDate).getTime() - new Date(modifyingBooking.date).getTime()) / 86400000) + 1)
-                  : 1;
-                const isOvernight = endDec <= startDec;
-                const isEvening = isOvernight || sH >= 19 || sH < 7 || eH > 19 || (eH === 19 && eM > 0);
-                const taxiFee = isEvening ? TAXI_FEE * days : 0;
-                const newPrice = Math.round(SERVICE_RATE * hours * days) + taxiFee;
+                const { hours: totalHours, days, eveningFee: taxiFee, total: newPrice } = calcClientPrice(
+                  modifyStart, modifyEnd, modifyingBooking.extraTimes, modifyingBooking.date, modifyingBooking.endDate
+                );
+                const hours = totalHours / days;
                 const priceDiff = newPrice - (modifyingBooking.totalPrice || 0);
 
                 return (

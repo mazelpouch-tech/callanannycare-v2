@@ -50,7 +50,7 @@ import ExtendBookingModal from "../../components/ExtendBookingModal";
 import type { DaySchedule } from "../../components/ExtendBookingModal";
 import ForwardBookingModal from "../../components/ForwardBookingModal";
 import type { Booking, BookingStatus, BookingPlan } from "@/types";
-import { calcBookedHours, calcTotalBookedHours, calcNannyPayBreakdown, estimateNannyPayBreakdown, HOURLY_RATE, isTomorrow as isTomorrowDate, timesOverlap, bookingPerDayPrice } from "@/utils/shiftHelpers";
+import { calcTotalBookedHours, calcClientPrice, calcNannyPayBreakdown, estimateNannyPayBreakdown, HOURLY_RATE, isTomorrow as isTomorrowDate, timesOverlap, bookingPerDayPrice } from "@/utils/shiftHelpers";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { downloadQuotePdf, shareQuotePdf, generateQuoteRef } from "@/utils/quotePdf";
 import type { QuotePdfData } from "@/utils/quotePdf";
@@ -1312,8 +1312,6 @@ export default function AdminBookings() {
     }
   };
 
-  const SERVICE_RATE = 10; // €/hr
-  const TAXI_FEE_AMOUNT = 10;
 
   const closeBulkModifyModal = () => {
     setBulkModifyModal(false);
@@ -1329,24 +1327,10 @@ export default function AdminBookings() {
     setBulkModifySaving(true);
     setBulkModifyProgress(0);
     try {
-      const sH = parseInt(bulkModifyStart.split("h")[0]);
-      const sM = parseInt(bulkModifyStart.split("h")[1] || "0");
-      const eH = parseInt(bulkModifyEnd.split("h")[0]);
-      const eM = parseInt(bulkModifyEnd.split("h")[1] || "0");
-      const startDec = sH + sM / 60;
-      const endDec = eH + eM / 60;
-      const hours = endDec > startDec ? endDec - startDec : (24 - startDec) + endDec;
-      const isOvernight = endDec <= startDec;
-      const isEvening = isOvernight || sH >= 19 || sH < 7 || eH > 19 || (eH === 19 && eM > 0);
-
       for (let i = 0; i < ids.length; i++) {
         const b = bookings.find((bk) => bk.id === ids[i]);
         if (!b || b.status === "cancelled") { setBulkModifyProgress(i + 1); continue; }
-        const days = b.endDate && b.endDate !== b.date
-          ? Math.max(1, Math.round((new Date(b.endDate).getTime() - new Date(b.date).getTime()) / 86400000) + 1)
-          : 1;
-        const taxiFee = isEvening ? TAXI_FEE_AMOUNT * days : 0;
-        const newPrice = Math.round(SERVICE_RATE * hours * days) + taxiFee;
+        const newPrice = calcClientPrice(bulkModifyStart, bulkModifyEnd, b.extraTimes, b.date, b.endDate).total;
 
         await updateBooking(b.id, {
           startTime: bulkModifyStart,
@@ -1869,9 +1853,8 @@ export default function AdminBookings() {
                           </td>
                           <td className="px-4 py-3.5 text-sm font-medium text-foreground">
                             {(() => {
-                              const h = calcBookedHours(booking.startTime, booking.endTime, booking.date, booking.endDate);
-                              const extraH = booking.extraTimes ? booking.extraTimes.reduce((s, et) => s + calcBookedHours(et.startTime, et.endTime), 0) : 0;
-                              return (h + extraH) > 0 ? `${h + extraH}h` : "—";
+                              const h = calcTotalBookedHours(booking.startTime, booking.endTime, booking.extraTimes, booking.date, booking.endDate);
+                              return h > 0 ? `${h}h` : "—";
                             })()}
                           </td>
                           <td className="px-4 py-3.5 text-sm text-muted-foreground capitalize">
@@ -1879,7 +1862,7 @@ export default function AdminBookings() {
                           </td>
                           <td className="px-4 py-3.5">
                             {(() => {
-                              const hours = calcBookedHours(booking.startTime, booking.endTime, booking.date, booking.endDate) + (booking.extraTimes ? booking.extraTimes.reduce((s, et) => s + calcBookedHours(et.startTime, et.endTime), 0) : 0);
+                              const hours = calcTotalBookedHours(booking.startTime, booking.endTime, booking.extraTimes, booking.date, booking.endDate);
                               const nannyRate = nannies.find((n) => n.id === booking.nannyId)?.rate || 10;
                               const actualPay = calcNannyPayBreakdown(booking);
                               const estPay = actualPay.total > 0
@@ -1999,8 +1982,7 @@ export default function AdminBookings() {
                                 )}
                                 {(() => {
                                   const buildQuoteData = (): QuotePdfData => {
-                                    const hrs = calcBookedHours(booking.startTime, booking.endTime, booking.date, booking.endDate)
-                                      + (booking.extraTimes ? booking.extraTimes.reduce((s, et) => s + calcBookedHours(et.startTime, et.endTime), 0) : 0);
+                                    const hrs = calcTotalBookedHours(booking.startTime, booking.endTime, booking.extraTimes, booking.date, booking.endDate);
                                     const sH = booking.startTime ? parseInt(booking.startTime) : 0;
                                     const eH = booking.endTime ? parseInt(booking.endTime) : 0;
                                     const d = booking.endDate && booking.date
@@ -2008,7 +1990,8 @@ export default function AdminBookings() {
                                       : 1;
                                     const hpd = d > 0 ? Math.round((hrs / d) * 10) / 10 : hrs;
                                     // Evening check must use per-day hours, otherwise a multi-day booking is always flagged evening
-                                    const isEve = sH >= 19 || sH < 7 || eH >= 19 || eH < 7 || hpd > 12;
+                                    const isEve = sH >= 19 || sH < 7 || eH >= 19 || eH < 7 || hpd > 12
+                                      || calcClientPrice(booking.startTime, booking.endTime, booking.extraTimes).eveningFee > 0;
                                     return {
                                       parentName: booking.clientName || undefined,
                                       hotel: booking.hotel || undefined,
@@ -2040,8 +2023,9 @@ export default function AdminBookings() {
                                 {booking.extraTimes && booking.extraTimes.length > 0 && (
                                   <button
                                     onClick={async () => {
-                                      if (!confirm(`Remove extra time blocks (${booking.extraTimes!.map(et => `${et.startTime}-${et.endTime}`).join(", ")}) from this booking?`)) return;
-                                      await updateBooking(booking.id, { extraTimes: null } as Partial<Booking>);
+                                      const newTotal = calcClientPrice(booking.startTime, booking.endTime, null, booking.date, booking.endDate, nannies.find((n) => n.id === booking.nannyId)?.rate || 10).total;
+                                      if (!confirm(`Remove extra time blocks (${booking.extraTimes!.map(et => `${et.startTime}-${et.endTime}`).join(", ")}) from this booking? The total will change from ${booking.totalPrice || 0}€ to ${newTotal}€.`)) return;
+                                      await updateBooking(booking.id, { extraTimes: null, totalPrice: newTotal } as Partial<Booking>);
                                     }}
                                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-medium hover:bg-red-100 transition-colors"
                                   >
@@ -2115,7 +2099,7 @@ export default function AdminBookings() {
                                   </div>
                                 </div>
                                 {(() => {
-                                  const hours = calcBookedHours(booking.startTime, booking.endTime, booking.date, booking.endDate) + (booking.extraTimes ? booking.extraTimes.reduce((s, et) => s + calcBookedHours(et.startTime, et.endTime), 0) : 0);
+                                  const hours = calcTotalBookedHours(booking.startTime, booking.endTime, booking.extraTimes, booking.date, booking.endDate);
                                   const nannyRate = nannies.find((n) => n.id === booking.nannyId)?.rate || 10;
                                   const actualPay = calcNannyPayBreakdown(booking);
                                   const estPay = actualPay.total > 0
@@ -2543,8 +2527,9 @@ export default function AdminBookings() {
                           {booking.extraTimes && booking.extraTimes.length > 0 && (
                             <button
                               onClick={async () => {
-                                if (!confirm(`Remove extra time blocks (${booking.extraTimes!.map(et => `${et.startTime}-${et.endTime}`).join(", ")}) from this booking?`)) return;
-                                await updateBooking(booking.id, { extraTimes: null } as Partial<Booking>);
+                                const newTotal = calcClientPrice(booking.startTime, booking.endTime, null, booking.date, booking.endDate, nannies.find((n) => n.id === booking.nannyId)?.rate || 10).total;
+                                      if (!confirm(`Remove extra time blocks (${booking.extraTimes!.map(et => `${et.startTime}-${et.endTime}`).join(", ")}) from this booking? The total will change from ${booking.totalPrice || 0}€ to ${newTotal}€.`)) return;
+                                await updateBooking(booking.id, { extraTimes: null, totalPrice: newTotal } as Partial<Booking>);
                               }}
                               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-medium hover:bg-red-100 transition-colors"
                             >
@@ -3714,6 +3699,7 @@ export default function AdminBookings() {
                   endDate: null,
                   startTime: day.startTime,
                   endTime: day.endTime,
+                  extraTimes: extendBooking.extraTimes,
                   plan: extendBooking.plan,
                   childrenCount: extendBooking.childrenCount,
                   childrenAges: extendBooking.childrenAges,
@@ -3891,22 +3877,10 @@ export default function AdminBookings() {
         let previewTotal = 0;
         let previewTaxiTotal = 0;
         if (bulkModifyStart && bulkModifyEnd) {
-          const sH = parseInt(bulkModifyStart.split("h")[0]);
-          const sM = parseInt(bulkModifyStart.split("h")[1] || "0");
-          const eH = parseInt(bulkModifyEnd.split("h")[0]);
-          const eM = parseInt(bulkModifyEnd.split("h")[1] || "0");
-          const startDec = sH + sM / 60;
-          const endDec = eH + eM / 60;
-          const hours = endDec > startDec ? endDec - startDec : (24 - startDec) + endDec;
-          const isOvernight = endDec <= startDec;
-          const isEvening = isOvernight || sH >= 19 || sH < 7 || eH > 19 || (eH === 19 && eM > 0);
           activeSelected.forEach((b) => {
-            const days = b.endDate && b.endDate !== b.date
-              ? Math.max(1, Math.round((new Date(b.endDate).getTime() - new Date(b.date).getTime()) / 86400000) + 1)
-              : 1;
-            const taxiFee = isEvening ? TAXI_FEE_AMOUNT * days : 0;
-            previewTaxiTotal += taxiFee;
-            previewTotal += Math.round(SERVICE_RATE * hours * days) + taxiFee;
+            const price = calcClientPrice(bulkModifyStart, bulkModifyEnd, b.extraTimes, b.date, b.endDate);
+            previewTaxiTotal += price.eveningFee;
+            previewTotal += price.total;
           });
         }
         const currentTotal = activeSelected.reduce((s, b) => s + (b.totalPrice || 0), 0);
