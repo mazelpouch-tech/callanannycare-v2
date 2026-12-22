@@ -34,6 +34,7 @@ import type {
 } from "../types";
 
 import { NATIVE_API_BASE } from '../utils/native';
+import { authFetch, hasSession, onSessionExpired, setSessionToken } from '../utils/session';
 
 const DataContext = createContext<DataContextValue | null>(null);
 
@@ -58,7 +59,17 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   return fallback;
 }
 
+// Without a session nobody is signed in. Older versions stored the full bookings list and private
+// nanny fields in every visitor's browser, so clear those copies too.
+if (!hasSession()) {
+  try {
+    for (const key of [...Object.values(STORAGE_KEYS), "callanannycare_admin_profile"]) localStorage.removeItem(key);
+  } catch { /* storage unavailable */ }
+}
+
 function saveToStorage(key: string, value: unknown): void {
+  // Client data is only kept on devices that are signed in to a portal
+  if (key === STORAGE_KEYS.bookings && !hasSession()) return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch (error) {
@@ -79,7 +90,7 @@ export class ApiError extends Error {
 
 async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await authFetch(`${API_BASE}${path}`, {
       headers: { "Content-Type": "application/json" },
       ...options,
     });
@@ -141,9 +152,10 @@ export function DataProvider({ children }: DataProviderProps) {
 
     async function loadData(isRetry = false) {
       // Use allSettled so a single failing endpoint doesn't wipe out all data
+      // Bookings are only for signed-in portal users, not website visitors
       const [nanniesResult, bookingsResult] = await Promise.allSettled([
         apiFetch<DbNanny[]>("/nannies"),
-        apiFetch<DbBookingWithNanny[]>("/bookings"),
+        hasSession() ? apiFetch<DbBookingWithNanny[]>("/bookings") : Promise.resolve(null),
       ]);
 
       if (cancelled) return;
@@ -164,7 +176,7 @@ export function DataProvider({ children }: DataProviderProps) {
         console.warn("Nannies fetch failed:", nanniesResult.reason);
       }
 
-      if (bookingsResult.status === 'fulfilled') {
+      if (bookingsResult.status === 'fulfilled' && bookingsResult.value) {
         anySuccess = true;
         const normalizedBookings: Booking[] = bookingsResult.value.map((b) => ({
           id: b.id,
@@ -207,7 +219,7 @@ export function DataProvider({ children }: DataProviderProps) {
         }));
         setBookings(normalizedBookings);
         saveToStorage(STORAGE_KEYS.bookings, normalizedBookings);
-      } else {
+      } else if (bookingsResult.status === 'rejected') {
         console.warn("Bookings fetch failed:", bookingsResult.reason);
       }
 
@@ -232,6 +244,23 @@ export function DataProvider({ children }: DataProviderProps) {
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.nanny, isNanny);
   }, [isNanny]);
+
+  /** Reload nannies after login: staff receive contact details that the public list leaves out. */
+  const refreshNannies = useCallback(async () => {
+    try {
+      const data = await apiFetch<DbNanny[]>("/nannies");
+      const normalized: Nanny[] = data.map((n) => ({
+        ...n,
+        status: n.status || "active",
+        specialties: typeof n.specialties === "string" ? JSON.parse(n.specialties) : n.specialties || [],
+        languages: typeof n.languages === "string" ? JSON.parse(n.languages) : n.languages || [],
+      }));
+      setNannies(normalized);
+      saveToStorage(STORAGE_KEYS.nannies, normalized);
+    } catch {
+      console.warn("Failed to refresh nannies");
+    }
+  }, []);
 
   // --- Nanny CRUD ---
 
@@ -348,6 +377,7 @@ export function DataProvider({ children }: DataProviderProps) {
   // --- Booking CRUD ---
 
   const fetchBookings = useCallback(async () => {
+    if (!hasSession()) return;
     try {
       const apiBookings = await apiFetch<DbBookingWithNanny[]>("/bookings");
       const normalizedBookings: Booking[] = apiBookings.map((b) => ({
@@ -768,6 +798,7 @@ export function DataProvider({ children }: DataProviderProps) {
         body: JSON.stringify({ email, pin }),
       });
       if (result.success) {
+        setSessionToken(result.token);
         const n = result.nanny;
         const profile: NannyProfile = {
           id: n.id,
@@ -798,12 +829,15 @@ export function DataProvider({ children }: DataProviderProps) {
             name: la.name,
             email: la.email,
             role: la.role,
+            partnerSlug: la.partnerSlug || '',
             lastLogin: la.lastLogin,
             loginCount: la.loginCount,
           };
           setIsAdmin(true);
           setAdminProfile(adminProf);
         }
+        refreshNannies();
+        fetchBookings();
 
         // Auto-resubscribe push if permission was previously granted
         try {
@@ -822,9 +856,22 @@ export function DataProvider({ children }: DataProviderProps) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       return { success: false as const, error: message || "Login failed. Please try again." };
     }
+  }, [fetchBookings, refreshNannies]);
+
+  /** End the session on the server and drop client data from this device. */
+  const endSession = useCallback(() => {
+    if (hasSession()) {
+      apiFetch("/admin/login", { method: "POST", body: JSON.stringify({ action: "logout" }) }).catch(() => { /* expires on its own */ });
+    }
+    setSessionToken(null);
+    setBookings([]);
+    localStorage.removeItem(STORAGE_KEYS.bookings);
+    localStorage.removeItem(STORAGE_KEYS.nannies);
   }, []);
 
   const nannyLogout = useCallback(() => {
+    // Dual-role users stay signed in to the admin portal
+    if (!isAdmin) endSession();
     setIsNanny(false);
     setNannyProfile(null);
     setNannyBookings([]);
@@ -833,7 +880,7 @@ export function DataProvider({ children }: DataProviderProps) {
     setIsImpersonating(false);
     localStorage.removeItem(STORAGE_KEYS.nannyProfile);
     localStorage.removeItem(STORAGE_KEYS.impersonating);
-  }, []);
+  }, [isAdmin, endSession]);
 
   /** Admin impersonates a nanny — no credentials needed. */
   const impersonateNanny = useCallback((nanny: Nanny) => {
@@ -965,7 +1012,7 @@ export function DataProvider({ children }: DataProviderProps) {
     } catch {
       console.warn("Failed to mark notifications as read");
     }
-  }, []);
+  }, [nannyProfile]);
 
   // Auto-poll nanny bookings & notifications every 30s
   useEffect(() => {
@@ -1151,6 +1198,7 @@ export function DataProvider({ children }: DataProviderProps) {
         body: JSON.stringify({ email, password }),
       });
       if (result.success) {
+        setSessionToken(result.token);
         // API returns camelCase keys (lastLogin, loginCount) not snake_case
         const a = result.admin;
         const profile: AdminProfile = {
@@ -1168,6 +1216,7 @@ export function DataProvider({ children }: DataProviderProps) {
         // Re-fetch all data after login — handles iOS PWA cold-start where the
         // initial fetch (on app open) may have failed before the SW settled
         fetchBookings().catch(() => { /* best effort */ });
+        refreshNannies();
 
         // If this admin also has a linked nanny account, activate it too
         if (result.linkedNanny) {
@@ -1210,9 +1259,10 @@ export function DataProvider({ children }: DataProviderProps) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       return { success: false as const, error: message || "Invalid email or password" };
     }
-  }, [fetchBookings]);
+  }, [fetchBookings, refreshNannies]);
 
   const adminLogout = useCallback(() => {
+    endSession();
     setIsAdmin(false);
     setAdminProfile(null);
     setAdminUsers([]);
@@ -1222,13 +1272,14 @@ export function DataProvider({ children }: DataProviderProps) {
     setIsImpersonating(false);
     localStorage.removeItem(STORAGE_KEYS.nannyProfile);
     localStorage.removeItem(STORAGE_KEYS.impersonating);
-  }, []);
+  }, [endSession]);
+
+  // The server rejected our session (expired, password changed, account deactivated): sign out here too
+  useEffect(() => onSessionExpired(adminLogout), [adminLogout]);
 
   const fetchAdminUsers = useCallback(async (): Promise<AdminUser[]> => {
     try {
-      const email = adminProfile?.email;
-      if (!email) return [];
-      const data = await apiFetch<AdminUser[]>(`/admin/login?adminEmail=${encodeURIComponent(email)}`);
+      const data = await apiFetch<AdminUser[]>("/admin/login");
       setAdminUsers(data);
       return data;
     } catch {
@@ -1271,16 +1322,8 @@ export function DataProvider({ children }: DataProviderProps) {
         return { success: true as const };
       }
       return { success: false as const, error: result.error || "Failed to update admin" };
-    } catch {
-      // Fallback: update locally even if API fails
-      console.warn("API update failed, updating admin locally");
-      setAdminUsers((prev) =>
-        prev.map((a) => (a.id === adminId ? { ...a, ...updates } : a))
-      );
-      if (adminProfile && adminProfile.id === adminId && updates.name) {
-        setAdminProfile((prev) => prev ? { ...prev, name: updates.name! } : prev);
-      }
-      return { success: true as const };
+    } catch (err: unknown) {
+      return { success: false as const, error: err instanceof Error ? err.message : "Failed to update admin" };
     }
   }, [adminProfile]);
 

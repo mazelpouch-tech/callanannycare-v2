@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { authFetch } from "../../utils/session";
 import {
   Search, ChevronLeft, ChevronRight, Shield, User,
   CheckCircle, XCircle, Key, RotateCcw, Loader2,
@@ -40,7 +41,7 @@ export default function AdminLoginLogs() {
       if (actionFilter !== "all") params.set("action", actionFilter);
       if (search.trim()) params.set("search", search.trim());
 
-      const resp = await fetch(`/api/admin/login-logs?${params}`);
+      const resp = await authFetch(`/api/admin/login-logs?${params}`);
       const data = await resp.json();
       setLogs(data.logs || []);
       setTotal(data.total || 0);

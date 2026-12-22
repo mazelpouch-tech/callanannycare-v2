@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
 import crypto from 'crypto';
+import { getSession, isStaff, deny, siteBase } from '../_auth.js';
 import type { DbNanny } from '@/types';
 import { sendInviteEmail } from '../_emailTemplates.js';
 
@@ -33,6 +34,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const sql = getDb();
 
   try {
+    // Creating or resending invites is for staff; GET and PATCH are protected by the invite token
+    if (req.method === 'POST' || req.method === 'PUT') {
+      const session = await getSession(req, sql);
+      if (!isStaff(session)) return deny(res, session);
+    }
+
     // GET: Validate invite token and return nanny info (for registration page)
     if (req.method === 'GET') {
       const { token } = req.query;
@@ -81,9 +88,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ` as DbNanny[];
 
       const nanny = result[0];
-      const host = req.headers.host || 'callanannycare.vercel.app';
-      const protocol = host.includes('localhost') ? 'http' : 'https';
-      const inviteLink = `${protocol}://${host}/nanny/register?token=${inviteToken}`;
+      const inviteLink = `${siteBase(req)}/nanny/register?token=${inviteToken}`;
 
       // Send invite email (best-effort)
       let emailSent = false;
@@ -132,9 +137,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         WHERE id = ${nannyId}
       `;
 
-      const host = req.headers.host || 'callanannycare.vercel.app';
-      const protocol = host.includes('localhost') ? 'http' : 'https';
-      const inviteLink = `${protocol}://${host}/nanny/register?token=${inviteToken}`;
+      const inviteLink = `${siteBase(req)}/nanny/register?token=${inviteToken}`;
 
       // Re-send invite email (best-effort)
       let emailSent = false;

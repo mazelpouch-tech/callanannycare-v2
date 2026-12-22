@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, Fragment } from "react";
+import { authFetch } from "../../utils/session";
 import { useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -1283,7 +1284,7 @@ export default function AdminBookings() {
     const failures: string[] = [];
     for (const id of ids) {
       try {
-        const res = await fetch(`/api/bookings/${id}`, {
+        const res = await authFetch(`/api/bookings/${id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ nanny_id: bulkForwardNannyId, skip_conflict_check: true }),
@@ -3747,7 +3748,7 @@ export default function AdminBookings() {
           nannies={nannies}
           currentNannyId={forwardBooking.nannyId}
           onConfirm={async (newNannyId) => {
-            const res = await fetch(`/api/bookings/${forwardBooking.id}`, {
+            const res = await authFetch(`/api/bookings/${forwardBooking.id}`, {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ nanny_id: newNannyId, skip_conflict_check: true }),

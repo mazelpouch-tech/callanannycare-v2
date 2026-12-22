@@ -1,5 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors, timesOverlap, getDateRange } from '../_db.js';
+import {
+  getSession, isStaff, deny, staffBooking, limitedBooking, parentBooking, parentUpdate, nannyUpdate,
+  throttleKeys, isThrottled, recordAttempt, THROTTLED,
+} from '../_auth.js';
 import type { DbBookingWithNanny, BookingStatus, BookingPlan } from '@/types';
 
 interface UpdateBookingBody {
@@ -35,6 +39,7 @@ interface UpdateBookingBody {
   extra_times?: string | null;
   sender_info?: string | null;
   skip_conflict_check?: boolean;
+  verify_email?: string; // Parent pages: the booking's email, checked on every request
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -44,6 +49,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCors(req, res)) return;
 
   try {
+    // ─── Who is calling? Staff, the assigned nanny, or the parent who knows the booking's email ───
+    const emailGiven = req.method === 'GET' ? req.query.email
+      : req.method === 'PUT' ? (req.body as UpdateBookingBody | undefined)?.verify_email
+      : undefined;
+    const isParent = typeof emailGiven === 'string' && emailGiven.trim() !== '';
+    const session = isParent ? null : await getSession(req, sql);
+    const staff = isStaff(session);
+
+    if (isParent) {
+      const limits = throttleKeys(req, 'booking', String(id));
+      if (await isThrottled(sql, limits)) return res.status(429).json(THROTTLED);
+      const owned = await sql`
+        SELECT id FROM bookings
+        WHERE id = ${id} AND deleted_at IS NULL AND LOWER(TRIM(client_email)) = LOWER(TRIM(${emailGiven}))
+      ` as { id: number }[];
+      if (owned.length === 0) {
+        await recordAttempt(sql, limits);
+        return res.status(403).json({ error: 'Email does not match this booking' });
+      }
+    } else if (!staff) {
+      if (!session?.nanny) return deny(res, session);
+      const assigned = await sql`
+        SELECT id FROM bookings WHERE id = ${id} AND nanny_id = ${session.nanny.id} AND deleted_at IS NULL
+      ` as { id: number }[];
+      if (assigned.length === 0) return deny(res, session);
+    }
+    const visible = <T extends object>(b: T) => (staff ? staffBooking(b) : isParent ? parentBooking(b) : limitedBooking(b));
+
     // Ensure migration columns exist
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS admin_notes TEXT DEFAULT ''`;
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS billed_to TEXT DEFAULT ''`;
@@ -60,26 +93,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ` as DbBookingWithNanny[];
       if (result.length === 0) return res.status(404).json({ error: 'Booking not found' });
 
-      // Email verification for parent tracking page
-      const emailParam = req.query.email;
-      if (emailParam && typeof emailParam === 'string') {
-        if (result[0].client_email?.toLowerCase().trim() !== emailParam.toLowerCase().trim()) {
-          return res.status(403).json({ error: 'Email does not match this booking' });
-        }
-      }
-
       // Include payment/payout ledger when requested
       if (req.query.include === 'payments') {
+        if (!staff) return deny(res, session);
         const payments = await sql`SELECT * FROM booking_payments WHERE booking_id = ${id} ORDER BY created_at ASC`;
         const payouts  = await sql`SELECT * FROM booking_payouts  WHERE booking_id = ${id} ORDER BY created_at ASC`;
-        return res.status(200).json({ ...result[0], payments, payouts });
+        return res.status(200).json({ ...visible(result[0]), payments, payouts });
       }
 
-      return res.status(200).json(result[0]);
+      return res.status(200).json(visible(result[0]));
     }
 
     // ─── Payment / Payout ledger actions ────────────────────────────
     if (req.method === 'POST') {
+      if (!staff) return deny(res, session);
       const { action, amount, amount_eur, currency, method, received_by, paid_by, note, paymentId, payoutId } = req.body as {
         action: string;
         amount?: number;
@@ -135,7 +162,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // ────────────────────────────────────────────────────────────────
     
     if (req.method === 'PUT') {
-      const { nanny_id, status, client_name, client_email, client_phone, hotel, date, end_date, start_time, end_time, plan, children_count, children_ages, notes, total_price, clock_in, clock_out, resend_invoice, send_reminder, cancellation_reason, cancelled_by, collected_by, collected_at, collection_note, payment_method, restore, admin_notes, billed_to, extra_dates, extra_times, sender_info, skip_conflict_check } = req.body as UpdateBookingBody;
+      const requested = (req.body || {}) as UpdateBookingBody;
+      let body: UpdateBookingBody = requested;
+      if (isParent) {
+        const current = await sql`SELECT status FROM bookings WHERE id = ${id}` as { status: string }[];
+        if (current[0]?.status === 'cancelled' || current[0]?.status === 'completed') {
+          return res.status(409).json({ error: 'This booking can no longer be changed online.' });
+        }
+        if (requested.status !== undefined && requested.status !== 'cancelled') return deny(res, session);
+        body = parentUpdate(requested);
+        if (body.status === 'cancelled') body.cancelled_by = 'parent';
+      } else if (!staff) {
+        body = nannyUpdate(requested);
+      }
+      const { nanny_id, status, client_name, client_email, client_phone, hotel, date, end_date, start_time, end_time, plan, children_count, children_ages, notes, total_price, clock_in, clock_out, resend_invoice, send_reminder, cancellation_reason, cancelled_by, collected_by, collected_at, collection_note, payment_method, restore, admin_notes, billed_to, extra_dates, extra_times, sender_info, skip_conflict_check } = body;
 
       // Restore a soft-deleted booking
       if (restore) {
@@ -144,7 +184,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           WHERE id = ${id} RETURNING *
         ` as DbBookingWithNanny[];
         if (restored.length === 0) return res.status(404).json({ error: 'Booking not found' });
-        return res.status(200).json(restored[0]);
+        return res.status(200).json(visible(restored[0]));
       }
 
       // ─── Conflict check when nanny/date/time actually changes ────
@@ -184,9 +224,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             if (overlapping.length > 0 && !skip_conflict_check) {
               return res.status(409).json({
                 error: 'Scheduling conflict: this nanny already has a booking at this time.',
-                conflicts: overlapping.map(c => ({
-                  bookingId: c.id, date: c.date, startTime: c.start_time, endTime: c.end_time, clientName: c.client_name,
-                })),
+                // Other clients' details are for signed-in users only
+                ...(isParent ? {} : {
+                  conflicts: overlapping.map(c => ({
+                    bookingId: c.id, date: c.date, startTime: c.start_time, endTime: c.end_time, clientName: c.client_name,
+                  })),
+                }),
               });
             }
           }
@@ -819,14 +862,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         } catch (reminderError: unknown) {
           console.error('Reminder email failed:', reminderError);
         }
-        return res.status(200).json({ ...result[0], reminded: true });
+        return res.status(200).json({ ...visible(result[0]), reminded: true });
       }
 
-      return res.status(200).json(result[0]);
+      return res.status(200).json(visible(result[0]));
     }
 
     if (req.method === 'DELETE') {
-      const { deleted_by } = (req.body || {}) as { deleted_by?: string };
+      // The audit trail records the signed-in account, not a name sent by the browser
+      const deleted_by = staff ? session.admin.name : session?.nanny?.name;
       await sql`
         UPDATE bookings SET deleted_at = NOW(), deleted_by = ${deleted_by || 'Admin'}, updated_at = NOW()
         WHERE id = ${id}

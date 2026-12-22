@@ -381,6 +381,7 @@ export interface LinkedAdminInfo {
   name: string;
   email: string;
   role: AdminRole;
+  partnerSlug?: string;
   lastLogin: string | null;
   loginCount: number;
 }
@@ -404,7 +405,7 @@ export interface LinkedNannyInfo {
   age: string | null;
 }
 
-export interface NannyLoginResponse { nanny: DbNanny; linkedAdmin?: LinkedAdminInfo }
+export interface NannyLoginResponse { token: string; nanny: DbNanny; linkedAdmin?: LinkedAdminInfo }
 /** API returns camelCase admin fields, not the DB snake_case shape */
 export interface AdminLoginResponseAdmin {
   id: number;
@@ -415,7 +416,7 @@ export interface AdminLoginResponseAdmin {
   lastLogin: string | null;
   loginCount: number;
 }
-export interface AdminLoginResponse { admin: AdminLoginResponseAdmin; token?: string; linkedNanny?: LinkedNannyInfo }
+export interface AdminLoginResponse { admin: AdminLoginResponseAdmin; token: string; linkedNanny?: LinkedNannyInfo }
 export interface InviteResponse { inviteLink: string; emailSent: boolean; nanny: { id: number; name: string; email: string } }
 export interface ResendInviteResponse { inviteLink: string; emailSent: boolean }
 export interface ProfileUpdateResponse { nanny: DbNanny }

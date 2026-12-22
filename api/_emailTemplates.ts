@@ -713,6 +713,41 @@ export async function sendAdminInviteEmail(data: AdminInviteEmailData): Promise<
 }
 
 // ============================================================
+// Admin Password Reset Email
+// ============================================================
+
+export async function sendAdminPasswordResetEmail(data: { adminName: string; adminEmail: string; resetLink: string }): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.log('RESEND_API_KEY not configured. Password reset email skipped.');
+    return false;
+  }
+
+  const content = `
+    <h2 style="margin:0 0 8px;color:#1a1a1a;font-size:22px;font-family:Georgia,'Times New Roman',serif;">Reset your password</h2>
+    <p style="margin:0 0 24px;color:#666;font-size:16px;line-height:1.5;">Hello ${data.adminName}, we received a request to reset your Call a Nanny admin password.</p>
+    <div style="text-align:center;margin:32px 0;">
+      <a href="${data.resetLink}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:50px;">Choose a new password</a>
+    </div>
+    <p style="margin:0;color:#999;font-size:13px;text-align:center;">This link expires in <strong>1 hour</strong>. If you did not ask for it, you can ignore this email.</p>
+  `;
+
+  try {
+    const { error } = await new Resend(apiKey).emails.send({
+      from: process.env.RESEND_FROM_EMAIL || 'Call a Nanny <onboarding@resend.dev>',
+      to: data.adminEmail,
+      subject: 'Reset your password - Call a Nanny',
+      html: emailWrapper(content),
+    });
+    if (error) console.error('Password reset email rejected:', error.message);
+    return !error;
+  } catch (err) {
+    console.error('Failed to send password reset email:', err);
+    return false;
+  }
+}
+
+// ============================================================
 // Invoice Email
 // ============================================================
 

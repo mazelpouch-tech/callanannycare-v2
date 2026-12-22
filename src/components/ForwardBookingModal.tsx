@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { authFetch } from "../utils/session";
 import { ArrowRightLeft, X, Loader2, CheckCircle, MapPin, Star, Ban } from "lucide-react";
 import type { Booking, Nanny } from "@/types";
 
@@ -29,7 +30,7 @@ export default function ForwardBookingModal({
   useEffect(() => {
     async function fetchBlocked() {
       try {
-        const res = await fetch("/api/nannies?include_blocked=true");
+        const res = await authFetch("/api/nannies?include_blocked=true");
         if (res.ok) {
           const data = await res.json();
           const map: Record<number, string[]> = {};

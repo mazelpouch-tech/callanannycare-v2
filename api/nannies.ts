@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from './_db.js';
+import { getSession, isStaff, deny, publicNanny, staffNanny } from './_auth.js';
 import type { DbNanny, DbAdminUser } from '@/types';
 import { sendRateUpdateNotificationEmail, sendNannyDeletionNotificationEmail } from './_emailTemplates.js';
 
@@ -7,8 +8,6 @@ interface BulkUpdateRateBody {
   action: 'bulk_update_rate';
   newRate: number;
   notifyAdmin?: boolean;
-  updatedByName?: string;
-  updatedByEmail?: string;
 }
 
 interface CreateNannyBody {
@@ -33,6 +32,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCors(req, res)) return;
 
   try {
+    // Only the plain nanny list is public (without private fields); everything else needs a session
+    const session = await getSession(req, sql);
+    const staff = isStaff(session);
+    if (req.method !== 'GET' && !staff) return deny(res, session);
+
     // Auto-create nanny_payments table if it doesn't exist
     const ensurePaymentsTable = async () => {
       await sql`
@@ -52,6 +56,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method === 'GET') {
       // Return nanny payments for a period
       if (req.query.action === 'payments') {
+        if (!staff) return deny(res, session);
         const periodStart = req.query.period_start as string;
         const periodEnd = req.query.period_end as string;
         if (!periodStart || !periodEnd) {
@@ -66,7 +71,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json(payments);
       }
 
-      const nannies = await sql`SELECT * FROM nannies ORDER BY name ASC` as DbNanny[];
+      if (req.query.include_blocked === 'true' && !staff && !session?.nanny) return deny(res, session);
+
+      const allNannies = await sql`SELECT * FROM nannies ORDER BY name ASC` as DbNanny[];
+      const nannies = staff
+        ? allNannies.map(staffNanny)
+        : allNannies.filter(n => n.status !== 'invited' && n.status !== 'blocked').map(publicNanny);
 
       // Optionally include blocked dates for all nannies (used by ForwardBookingModal)
       if (req.query.include_blocked === 'true') {
@@ -81,7 +91,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
         const nanniesWithBlocked = nannies.map(n => ({
           ...n,
-          blocked_dates: blockedByNanny[n.id] || [],
+          blocked_dates: blockedByNanny[n.id as number] || [],
         }));
         return res.status(200).json(nanniesWithBlocked);
       }
@@ -145,11 +155,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         VALUES (${name}, ${location}, ${rating || 4.8}, ${bio}, ${JSON.stringify(specialties || [])}, ${JSON.stringify(languages || [])}, ${rate || 10}, ${image || ''}, ${experience || '1 year'}, ${available !== false}, ${email || null}, ${pin || ''}, ${phone || ''})
         RETURNING *
       ` as DbNanny[];
-      return res.status(201).json(result[0]);
+      return res.status(201).json(staffNanny(result[0]));
     }
     
     if (req.method === 'PUT') {
-      const { action, newRate, notifyAdmin, updatedByName, updatedByEmail } = (req.body || {}) as BulkUpdateRateBody;
+      const { action, newRate, notifyAdmin } = (req.body || {}) as BulkUpdateRateBody;
 
       if (action !== 'bulk_update_rate') {
         return res.status(400).json({ error: 'Unknown action' });
@@ -171,7 +181,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const nannyCount = updated.length;
 
       // Notify super admins if requested (supervisor flow)
-      if (notifyAdmin && updatedByName && updatedByEmail) {
+      if (notifyAdmin && session?.admin) {
         try {
           const superAdmins = await sql`
             SELECT email FROM admin_users WHERE role = 'super_admin' AND is_active = true
@@ -179,8 +189,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const adminEmails = superAdmins.map(a => a.email);
           if (adminEmails.length > 0) {
             await sendRateUpdateNotificationEmail({
-              updatedByName,
-              updatedByEmail,
+              updatedByName: session.admin.name,
+              updatedByEmail: session.admin.email,
               newRate: rate,
               nannyCount,
               adminEmails,
@@ -197,11 +207,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (req.method === 'DELETE') {
       // Bulk delete nannies
-      const { ids, deletedByName, deletedByEmail } = req.body as {
-        ids: number[];
-        deletedByName?: string;
-        deletedByEmail?: string;
-      };
+      const { ids } = req.body as { ids: number[] };
 
       if (!ids || !Array.isArray(ids) || ids.length === 0) {
         return res.status(400).json({ error: 'ids array is required' });
@@ -227,8 +233,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const adminEmails = superAdmins.map(a => a.email).filter(Boolean);
         if (adminEmails.length > 0 && nannyDetails.length > 0) {
           await sendNannyDeletionNotificationEmail({
-            deletedByName: deletedByName || 'Admin',
-            deletedByEmail: deletedByEmail || '',
+            deletedByName: session?.admin?.name || 'Admin',
+            deletedByEmail: session?.admin?.email || '',
             deletedNannies: nannyDetails.map(n => ({ id: n.id, name: n.name, email: n.email || undefined })),
             adminEmails,
           });

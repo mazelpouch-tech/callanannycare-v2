@@ -1,4 +1,5 @@
 import { NATIVE_API_BASE } from './native';
+import { authFetch } from './session';
 const API_BASE = NATIVE_API_BASE;
 
 /** Check if push notifications are supported in this browser/PWA context. */
@@ -75,7 +76,7 @@ export async function subscribeToPush(
       applicationServerKey: urlBase64ToUint8Array(vapidKey),
     });
 
-    const res = await fetch(`${API_BASE}/api/push`, {
+    const res = await authFetch(`${API_BASE}/api/push`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -106,7 +107,7 @@ export async function unsubscribeFromPush(): Promise<boolean> {
 
     await subscription.unsubscribe();
 
-    await fetch(`${API_BASE}/api/push`, {
+    await authFetch(`${API_BASE}/api/push`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ endpoint: subscription.endpoint }),

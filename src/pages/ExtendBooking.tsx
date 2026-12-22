@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   Clock,
   ArrowRight,
@@ -101,8 +101,6 @@ export default function ExtendBooking() {
   const s = T[locale];
 
   const [booking, setBooking] = useState<BookingData | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [loadingBooking, setLoadingBooking] = useState(true);
 
   const [step, setStep] = useState<Step>("verify");
   const [email, setEmail] = useState("");
@@ -111,25 +109,6 @@ export default function ExtendBooking() {
 
   const [newEndTime, setNewEndTime] = useState("");
   const [extending, setExtending] = useState(false);
-
-  // Fetch booking on mount
-  useEffect(() => {
-    if (!id) return;
-    setLoadingBooking(true);
-    fetch(`${API}/api/bookings/${id}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("Not found");
-        return r.json();
-      })
-      .then((data: BookingData) => {
-        setBooking(data);
-        setLoadingBooking(false);
-      })
-      .catch(() => {
-        setLoadError(true);
-        setLoadingBooking(false);
-      });
-  }, [id]);
 
   // Default rate for parent price = 10€/hr
   const rate = 10;
@@ -169,19 +148,24 @@ export default function ExtendBooking() {
     return { currentHours, newHours, additionalHours, newTotalPrice, additionalCost };
   }, [newEndTime, booking, rate]);
 
-  const handleVerify = () => {
-    if (!booking) return;
+  // The server checks the email and only then returns the booking
+  const handleVerify = async () => {
+    if (!id) return;
     setVerifying(true);
     setEmailError("");
-    // Simple client-side email check
-    setTimeout(() => {
-      if (email.trim().toLowerCase() === booking.client_email.trim().toLowerCase()) {
+    try {
+      const res = await fetch(`${API}/api/bookings/${id}?email=${encodeURIComponent(email.trim())}`);
+      if (res.ok) {
+        setBooking(await res.json());
         setStep("extend");
       } else {
-        setEmailError(s.emailMismatch);
+        const data = await res.json().catch(() => ({}));
+        setEmailError(res.status === 429 && data.error ? data.error : s.emailMismatch);
       }
-      setVerifying(false);
-    }, 600);
+    } catch {
+      setEmailError(s.emailMismatch);
+    }
+    setVerifying(false);
   };
 
   const handleExtend = async () => {
@@ -192,6 +176,7 @@ export default function ExtendBooking() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          verify_email: email.trim(),
           end_time: newEndTime,
           total_price: extension.newTotalPrice,
         }),
@@ -206,41 +191,9 @@ export default function ExtendBooking() {
     }
   };
 
+  // Unknown until the email has been verified
   const canExtend =
-    booking &&
-    (booking.status === "confirmed" || booking.status === "pending");
-
-  // ─── Loading state ───
-  if (loadingBooking) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-orange-500 mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">{s.loading}</p>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── Not found ───
-  if (loadError || !booking) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 max-w-md w-full p-8 text-center">
-          <AlertCircle className="w-14 h-14 text-red-400 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-gray-900 mb-2">{s.bookingNotFound}</h2>
-          <p className="text-gray-500 text-sm mb-6">{s.bookingNotFoundDesc}</p>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-orange-600 hover:bg-orange-50 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {s.backToHome}
-          </Link>
-        </div>
-      </div>
-    );
-  }
+    !booking || booking.status === "confirmed" || booking.status === "pending";
 
   // ─── Cannot extend (completed / cancelled) ───
   if (!canExtend) {
@@ -302,19 +255,6 @@ export default function ExtendBooking() {
               </div>
             </div>
             <div className="px-6 py-5 space-y-4">
-              {/* Booking preview */}
-              <div className="bg-gray-50 rounded-xl px-4 py-3">
-                <p className="text-sm font-medium text-gray-900">{booking.client_name}</p>
-                <p className="text-xs text-gray-500 mt-1">
-                  {booking.date} · {booking.start_time} - {booking.end_time}
-                </p>
-                {booking.nanny_name && (
-                  <p className="text-xs text-gray-400 mt-1">
-                    Nanny: {booking.nanny_name}
-                  </p>
-                )}
-              </div>
-
               <div>
                 <input
                   type="email"
@@ -354,7 +294,7 @@ export default function ExtendBooking() {
         )}
 
         {/* ─── Step 2: Extend ─── */}
-        {step === "extend" && (
+        {step === "extend" && booking && (
           <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
             {/* Current booking summary */}
             <div className="px-6 py-5 border-b border-gray-100">
@@ -469,7 +409,7 @@ export default function ExtendBooking() {
         )}
 
         {/* ─── Step 3: Success ─── */}
-        {step === "success" && (
+        {step === "success" && booking && (
           <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden p-8 text-center">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-5">
               <CheckCircle className="w-9 h-9 text-green-500" />

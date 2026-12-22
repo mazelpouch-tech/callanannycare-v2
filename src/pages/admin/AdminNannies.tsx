@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, Fragment } from "react";
+import { authFetch } from "../../utils/session";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -93,7 +94,7 @@ function NannyHoursReport({ bookings }: { bookings: Booking[] }) {
   useEffect(() => {
     const fetchPayments = async () => {
       try {
-        const res = await fetch(`/api/nannies?action=payments&period_start=${toDateStr(periodStart)}&period_end=${toDateStr(periodEnd)}`);
+        const res = await authFetch(`/api/nannies?action=payments&period_start=${toDateStr(periodStart)}&period_end=${toDateStr(periodEnd)}`);
         if (res.ok) {
           const data = await res.json() as NannyPaymentRecord[];
           setPaidNannyIds(new Set(data.map((p) => p.nanny_id)));
@@ -303,7 +304,7 @@ function NannyHoursReport({ bookings }: { bookings: Booking[] }) {
           amount: n.totalPay,
           paidBy: adminProfile?.name || "Admin",
         }));
-      const res = await fetch("/api/nannies", {
+      const res = await authFetch("/api/nannies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "record_payments", payments }),
@@ -328,7 +329,7 @@ function NannyHoursReport({ bookings }: { bookings: Booking[] }) {
   const undoPaid = async (nannyId: number) => {
     setPayError("");
     try {
-      const res = await fetch("/api/nannies", {
+      const res = await authFetch("/api/nannies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

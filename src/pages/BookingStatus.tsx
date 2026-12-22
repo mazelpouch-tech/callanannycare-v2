@@ -4,7 +4,6 @@ import {
   CheckCircle,
   AlertCircle,
   Mail,
-  ArrowLeft,
   Clock,
   MapPin,
   Users,
@@ -222,8 +221,6 @@ export default function BookingStatus() {
   const s = T[locale];
 
   const [booking, setBooking] = useState<BookingData | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [loadingBooking, setLoadingBooking] = useState(true);
 
   const [step, setStep] = useState<Step>("verify");
   const [email, setEmail] = useState("");
@@ -279,6 +276,7 @@ export default function BookingStatus() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          verify_email: email.trim(),
           date: editForm.startDate,
           end_date: editForm.endDate || null,
           start_time: startLabel,
@@ -310,6 +308,7 @@ export default function BookingStatus() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          verify_email: email.trim(),
           status: "cancelled",
           cancellation_reason: cancelReason.trim(),
           cancelled_by: "parent",
@@ -339,25 +338,6 @@ export default function BookingStatus() {
       return false;
     }
   };
-
-  // Fetch booking on mount (basic existence check — no email data exposed)
-  useEffect(() => {
-    if (!id) return;
-    setLoadingBooking(true);
-    fetch(`${API}/api/bookings/${id}`)
-      .then((r) => {
-        if (!r.ok) throw new Error("Not found");
-        return r.json();
-      })
-      .then(() => {
-        // Booking exists, but we don't store full data until verified
-        setLoadingBooking(false);
-      })
-      .catch(() => {
-        setLoadError(true);
-        setLoadingBooking(false);
-      });
-  }, [id]);
 
   // Verify email and fetch full booking data
   const handleVerify = async () => {
@@ -445,38 +425,6 @@ export default function BookingStatus() {
     ];
     return steps;
   };
-
-  // ─── Loading state ───
-  if (loadingBooking) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-orange-500 mx-auto mb-3" />
-          <p className="text-gray-500 text-sm">{s.loading}</p>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── Not found ───
-  if (loadError) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 max-w-md w-full p-8 text-center">
-          <AlertCircle className="w-14 h-14 text-red-400 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-gray-900 mb-2">{s.bookingNotFound}</h2>
-          <p className="text-gray-500 text-sm mb-6">{s.bookingNotFoundDesc}</p>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-orange-600 hover:bg-orange-50 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {s.backToHome}
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white">

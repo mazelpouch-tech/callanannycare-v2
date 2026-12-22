@@ -89,7 +89,9 @@ export async function sendPushToAllAdmins(payload: PushPayload): Promise<void> {
 
   const sql = getDb();
   const admins = await sql`
-    SELECT DISTINCT user_id FROM push_subscriptions WHERE user_type = 'admin'
+    SELECT DISTINCT p.user_id FROM push_subscriptions p
+    JOIN admin_users a ON a.id = p.user_id AND a.is_active = true AND a.role <> 'partner'
+    WHERE p.user_type = 'admin'
   ` as { user_id: number }[];
 
   await Promise.allSettled(

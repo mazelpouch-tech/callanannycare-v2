@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { authFetch } from "../../utils/session";
 import {
   User,
   Mail,
@@ -117,7 +118,7 @@ export default function NannyProfile() {
 
   useEffect(() => {
     if (nannyProfile?.id) {
-      fetch(`/api/nanny/profile?nannyId=${nannyProfile.id}`)
+      authFetch(`/api/nanny/profile?nannyId=${nannyProfile.id}`)
         .then((res) => res.json())
         .then((data) => {
           const langs =
@@ -185,7 +186,7 @@ export default function NannyProfile() {
     }
     setPinSaving(true);
     try {
-      const res = await fetch("/api/nanny/profile", {
+      const res = await authFetch("/api/nanny/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

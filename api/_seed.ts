@@ -1,5 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from './_db.js';
+import crypto from 'crypto';
+
+/** Seeded admins get an unknown password; they set their own through "Forgot password". */
+const randomPassword = () => crypto.randomBytes(24).toString('hex');
 
 interface CountRow { count: string }
 interface RateRow { rate: number }
@@ -301,7 +305,7 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
     if (parseInt(adminExists[0].count) === 0) {
       await sql`
         INSERT INTO admin_users (name, email, password, role, is_active)
-        VALUES ('Admin', 'admin@callananny.ma', 'admin123', 'super_admin', true)
+        VALUES ('Admin', 'admin@callananny.ma', ${randomPassword()}, 'super_admin', true)
       `;
     }
 
@@ -310,7 +314,7 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
     if (dohaCheck.length === 0) {
       await sql`
         INSERT INTO admin_users (name, email, password, role, is_active)
-        VALUES ('Doha', 'dohaelktam@gmail.com', 'doha2024', 'admin', true)
+        VALUES ('Doha', 'dohaelktam@gmail.com', ${randomPassword()}, 'admin', true)
       `;
     }
 
@@ -330,7 +334,7 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
         const yasmineRole = dohaRole[0]?.role === 'super_admin' ? 'admin' : (dohaRole[0]?.role || 'supervisor');
         await sql`
           INSERT INTO admin_users (name, email, password, role, is_active)
-          VALUES ('Yasmine', ${yasmineEmail}, 'yasmine2024', ${yasmineRole}, true)
+          VALUES ('Yasmine', ${yasmineEmail}, ${randomPassword()}, ${yasmineRole}, true)
         `;
       }
     }
@@ -344,13 +348,13 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
       // Insert real nannies (rate = 10€/hr)
       await sql`
         INSERT INTO nannies (name, location, rating, bio, specialties, languages, rate, image, experience, available, phone, email, pin, status) VALUES
-        ('Sanae', 'Gueliz, Marrakech', 4.9, 'Sanae is a dedicated and experienced nanny with a warm approach to childcare. She is great with children of all ages and ensures a safe, fun environment.', '["Early Childhood","First Aid Certified","Creative Activities"]', '["Arabic","French","English"]', 10, '', '5 years', true, '+212 631 363 797', 'sanae@callanannycare.com', '123456', 'active'),
-        ('Fatima Zahra', 'Hivernage, Marrakech', 4.8, 'Fatima Zahra is an experienced childcare professional who specializes in early childhood development and speaks fluent French and English.', '["Early Childhood","Montessori","Newborn Care"]', '["Arabic","French","English"]', 10, '', '8 years', true, '+212 674 666 498', 'fatimazahra@callanannycare.com', '123456', 'active'),
-        ('Majda', 'Medina, Marrakech', 4.7, 'Majda brings creativity and patience to every family she works with. She loves outdoor activities and has a gentle approach with toddlers.', '["Outdoor Activities","Toddler Specialist","Pediatric First Aid"]', '["Arabic","French"]', 10, '', '4 years', true, '+212 677 191 510', 'majda@callanannycare.com', '123456', 'active'),
-        ('Hayat', 'Palmeraie, Marrakech', 4.9, 'Hayat has extensive experience working with international families and luxury hotel guests. She provides premium childcare with attention to every detail.', '["Premium Care","Hotel Experience","Multiple Children"]', '["Arabic","French","English"]', 10, '', '10 years', true, '+212 672 456 927', 'hayat@callanannycare.com', '123456', 'active'),
-        ('Naima', 'Amelkis, Marrakech', 4.6, 'Naima specializes in infant care and has completed advanced training in newborn care. She is calm, patient, and incredibly nurturing.', '["Infant Specialist","Night Care","Sleep Training"]', '["Arabic","French"]', 10, '', '6 years', true, '+212 639 196 589', 'naima@callanannycare.com', '123456', 'active'),
-        ('Laila', 'Targa, Marrakech', 4.8, 'Laila is a multilingual nanny who loves introducing children to Moroccan culture through stories, songs, and creative play.', '["Cultural Activities","Storytelling","School-Age Children"]', '["Arabic","French","English"]', 10, '', '7 years', true, '+212 668 932 117', 'laila@callanannycare.com', '123456', 'active'),
-        ('Samira', 'Gueliz, Marrakech', 4.8, 'Samira brings warmth and energy to every family. With a background in education, she creates engaging activities that children love.', '["Creative Activities","Education Background","Multiple Children"]', '["Arabic","French","English"]', 10, '', '5 years', true, '+212 661 744 300', 'samira@callanannycare.com', '123456', 'active')
+        ('Sanae', 'Gueliz, Marrakech', 4.9, 'Sanae is a dedicated and experienced nanny with a warm approach to childcare. She is great with children of all ages and ensures a safe, fun environment.', '["Early Childhood","First Aid Certified","Creative Activities"]', '["Arabic","French","English"]', 10, '', '5 years', true, '+212 631 363 797', 'sanae@callanannycare.com', '', 'active'),
+        ('Fatima Zahra', 'Hivernage, Marrakech', 4.8, 'Fatima Zahra is an experienced childcare professional who specializes in early childhood development and speaks fluent French and English.', '["Early Childhood","Montessori","Newborn Care"]', '["Arabic","French","English"]', 10, '', '8 years', true, '+212 674 666 498', 'fatimazahra@callanannycare.com', '', 'active'),
+        ('Majda', 'Medina, Marrakech', 4.7, 'Majda brings creativity and patience to every family she works with. She loves outdoor activities and has a gentle approach with toddlers.', '["Outdoor Activities","Toddler Specialist","Pediatric First Aid"]', '["Arabic","French"]', 10, '', '4 years', true, '+212 677 191 510', 'majda@callanannycare.com', '', 'active'),
+        ('Hayat', 'Palmeraie, Marrakech', 4.9, 'Hayat has extensive experience working with international families and luxury hotel guests. She provides premium childcare with attention to every detail.', '["Premium Care","Hotel Experience","Multiple Children"]', '["Arabic","French","English"]', 10, '', '10 years', true, '+212 672 456 927', 'hayat@callanannycare.com', '', 'active'),
+        ('Naima', 'Amelkis, Marrakech', 4.6, 'Naima specializes in infant care and has completed advanced training in newborn care. She is calm, patient, and incredibly nurturing.', '["Infant Specialist","Night Care","Sleep Training"]', '["Arabic","French"]', 10, '', '6 years', true, '+212 639 196 589', 'naima@callanannycare.com', '', 'active'),
+        ('Laila', 'Targa, Marrakech', 4.8, 'Laila is a multilingual nanny who loves introducing children to Moroccan culture through stories, songs, and creative play.', '["Cultural Activities","Storytelling","School-Age Children"]', '["Arabic","French","English"]', 10, '', '7 years', true, '+212 668 932 117', 'laila@callanannycare.com', '', 'active'),
+        ('Samira', 'Gueliz, Marrakech', 4.8, 'Samira brings warmth and energy to every family. With a background in education, she creates engaging activities that children love.', '["Creative Activities","Education Background","Multiple Children"]', '["Arabic","French","English"]', 10, '', '5 years', true, '+212 661 744 300', 'samira@callanannycare.com', '', 'active')
       `;
     }
 

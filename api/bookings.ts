@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors, timesOverlap, getDateRange } from './_db.js';
+import { getSession, isStaff, isCronRequest, deny, staffBooking, limitedBooking, parentBooking } from './_auth.js';
 import type { DbBooking, DbBookingWithNanny, BookingPlan, BookingCreator } from '@/types';
 
 interface CreateBookingBody {
@@ -56,6 +57,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCors(req, res)) return;
 
   try {
+    // Reads need a session (or the cron secret). Creating a booking is public, with limits below.
+    const isCron = req.method === 'GET' && !!req.query.cron;
+    if (isCron && !isCronRequest(req)) return deny(res, null);
+    const session = isCron ? null : await getSession(req, sql);
+    const staff = isStaff(session);
+    if (req.method === 'GET' && !isCron && !session) return deny(res, null);
+
     // Ensure migration columns exist (no-op once columns are present)
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ`;
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS deleted_by VARCHAR(255) DEFAULT ''`;
@@ -319,6 +327,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // ?deleted=true → return soft-deleted bookings for audit view
       if (req.query.deleted === 'true') {
+        if (!staff) return deny(res, session);
         const deleted = await sql`
           SELECT b.*, n.name as nanny_name
           FROM bookings b
@@ -326,8 +335,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           WHERE b.deleted_at IS NOT NULL
           ORDER BY b.deleted_at DESC
         ` as DbBookingWithNanny[];
-        return res.status(200).json(deleted);
+        return res.status(200).json(deleted.map(staffBooking));
       }
+
+      // Nannies only get their own bookings
+      if (!staff && session?.nanny && !session.admin) {
+        const own = await sql`
+          SELECT b.*, n.name as nanny_name
+          FROM bookings b
+          LEFT JOIN nannies n ON b.nanny_id = n.id
+          WHERE b.deleted_at IS NULL AND b.nanny_id = ${session.nanny.id}
+          ORDER BY b.created_at DESC
+        ` as DbBookingWithNanny[];
+        return res.status(200).json(own.map(limitedBooking));
+      }
+      if (!staff && session?.admin?.role !== 'partner') return deny(res, session);
 
       const bookings = await sql`
         SELECT b.*, n.name as nanny_name
@@ -336,18 +358,44 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         WHERE b.deleted_at IS NULL
         ORDER BY b.created_at DESC
       ` as DbBookingWithNanny[];
-      return res.status(200).json(bookings);
+      if (staff) return res.status(200).json(bookings.map(staffBooking));
+
+      // Partners only get the bookings made through their own portal
+      const { getBookingPartner } = await import('../src/data/partners.js');
+      const slug = session?.admin?.partnerSlug;
+      const partnerBookings = bookings.filter((b) => !!slug && getBookingPartner(b.notes)?.slug === slug);
+      return res.status(200).json(partnerBookings.map(limitedBooking));
     }
 
     if (req.method === 'POST') {
       // ─── Multi-day consolidated notification action ─────────
       if (req.body?.action === 'send-multi-day-confirmation') {
-        const { client_name: mName, client_email: mEmail, client_phone: mPhone, hotel: mHotel, locale: mLocale, booking_ids, days, total_hours: mTotalHours } = req.body as {
-          action: string; client_name: string; client_email: string; client_phone?: string; hotel?: string; locale?: string;
+        const { client_email: claimedEmail, hotel: mHotel, locale: mLocale, booking_ids, days, total_hours: mTotalHours } = req.body as {
+          action: string; client_email: string; hotel?: string; locale?: string;
           booking_ids: number[];
           days: { date: string; startTime: string; endTime: string; price: number }[];
           total_hours?: number;
         };
+        // Public action that sends messages: only for bookings that were just created with this email,
+        // and only to the contact details saved on them.
+        if (!Array.isArray(booking_ids) || booking_ids.length === 0 || booking_ids.length > 60 || !Array.isArray(days)) {
+          return res.status(400).json({ error: 'Invalid multi-day booking' });
+        }
+        let firstBooking: DbBooking | null = null;
+        for (const bookingId of booking_ids) {
+          const rows = await sql`
+            SELECT * FROM bookings
+            WHERE id = ${Number(bookingId) || 0} AND deleted_at IS NULL
+              AND LOWER(TRIM(client_email)) = LOWER(TRIM(${claimedEmail || ''}))
+              AND created_at > NOW() - INTERVAL '1 hour'
+          ` as DbBooking[];
+          if (rows.length === 0) return deny(res, session);
+          firstBooking = firstBooking || rows[0];
+        }
+        const mName = firstBooking!.client_name;
+        const mEmail = firstBooking!.client_email;
+        const mPhone = firstBooking!.client_phone;
+
         const grandTotal = days.reduce((sum: number, d: { price: number }) => sum + d.price, 0);
 
         // Send one consolidated parent email
@@ -508,7 +556,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       // ────────────────────────────────────────────────────────────
 
-      const { nanny_id: provided_nanny_id, client_name, client_email, client_phone, hotel, date, end_date, start_time, end_time, plan, children_count, children_ages, notes, total_price, locale, status: reqStatus, clock_in, clock_out, created_by, created_by_name, extra_dates, extra_times, sender_info, skip_min_hours, skip_conflict_check, skip_parent_notifications, skip_nanny_push } = req.body as CreateBookingBody;
+      // Only signed-in staff and nannies may set status, clock times, author or admin overrides
+      const requested = req.body as CreateBookingBody;
+      const nannyCreator = !staff && session?.nanny && requested.created_by === 'nanny' ? session.nanny : null;
+      let trustedCreateBody: CreateBookingBody;
+      if (staff) {
+        trustedCreateBody = requested;
+      } else if (nannyCreator) {
+        trustedCreateBody = {
+          ...requested, nanny_id: nannyCreator.id, created_by_name: nannyCreator.name,
+          skip_min_hours: false, skip_conflict_check: false, sender_info: null,
+        };
+      } else {
+        trustedCreateBody = {
+          ...requested, status: 'pending', clock_in: null, clock_out: null, created_by: 'parent', created_by_name: '',
+          skip_min_hours: false, skip_conflict_check: false, sender_info: null,
+        };
+      }
+
+      const { nanny_id: provided_nanny_id, client_name, client_email, client_phone, hotel, date, end_date, start_time, end_time, plan, children_count, children_ages, notes, total_price, locale, status: reqStatus, clock_in, clock_out, created_by, created_by_name, extra_dates, extra_times, sender_info, skip_min_hours, skip_conflict_check, skip_parent_notifications, skip_nanny_push } = trustedCreateBody;
 
       // ─── Minimum 3-hour duration check (admin can override) ───
       if (start_time && end_time && !clock_in && !(skip_min_hours && created_by === 'admin')) {
@@ -624,9 +690,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (overlapping.length > 0 && !(skip_conflict_check && created_by === 'admin')) {
           return res.status(409).json({
             error: 'Scheduling conflict: this nanny already has a booking at this time.',
-            conflicts: overlapping.map(c => ({
-              bookingId: c.id, date: c.date, startTime: c.start_time, endTime: c.end_time, clientName: c.client_name,
-            })),
+            // Other clients' details are for signed-in users only
+            ...(staff || nannyCreator ? {
+              conflicts: overlapping.map(c => ({
+                bookingId: c.id, date: c.date, startTime: c.start_time, endTime: c.end_time, clientName: c.client_name,
+              })),
+            } : {}),
           });
         }
       }
@@ -871,7 +940,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
-      return res.status(201).json(result[0]);
+      return res.status(201).json(staff ? staffBooking(result[0]) : nannyCreator ? limitedBooking(result[0]) : parentBooking(result[0]));
     }
 
     return res.status(405).json({ error: 'Method not allowed' });

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
+import { getSession, canActAsNanny, deny, revokeSessions } from '../_auth.js';
 import type { DbNanny, DbNotification } from '@/types';
 
 /** Parse time string like "09h00" or "14:30" to decimal hours */
@@ -60,10 +61,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const sql = getDb();
+    const session = await getSession(req, sql);
+    if (!session) return deny(res, null);
 
     if (req.method === 'GET') {
       const { nannyId } = req.query;
       if (!nannyId) return res.status(400).json({ error: 'nannyId is required' });
+      if (!canActAsNanny(session, nannyId)) return deny(res, session);
 
       // Stats-only request (used by nanny dashboard)
       if (req.query.include === 'stats') {
@@ -148,6 +152,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method === 'PUT') {
       const { nannyId, bio, languages, specialties, image, available, changePin, currentPin, newPin, action, date, dates, reason, notificationIds } = req.body as UpdateProfileBody;
       if (!nannyId) return res.status(400).json({ error: 'nannyId is required' });
+      if (!canActAsNanny(session, nannyId)) return deny(res, session);
 
       // ─── Mark notifications read ─────────────────────────────────
       if (action === 'mark_notifications_read') {
@@ -156,7 +161,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
         await sql`
           UPDATE nanny_notifications SET is_read = true
-          WHERE id = ANY(${notificationIds})
+          WHERE id = ANY(${notificationIds}) AND nanny_id = ${nannyId}
         `;
         return res.status(200).json({ success: true });
       }
@@ -216,6 +221,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (nanny[0].pin !== currentPin) return res.status(403).json({ error: 'Current PIN is incorrect' });
 
         await sql`UPDATE nannies SET pin = ${newPin}, updated_at = NOW() WHERE id = ${nannyId}`;
+        await revokeSessions(sql, { nannyId: Number(nannyId) }, session.tokenHash);
 
         return res.status(200).json({ success: true, message: 'PIN updated' });
       }

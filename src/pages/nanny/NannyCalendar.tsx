@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { authFetch } from "../../utils/session";
 import {
   startOfMonth,
   endOfMonth,
@@ -156,7 +157,7 @@ export default function NannyCalendar() {
   const fetchBlockedDates = useCallback(async () => {
     if (!nannyProfile?.id) return;
     try {
-      const res = await fetch(`${API_BASE}/nanny/profile?nannyId=${nannyProfile.id}`);
+      const res = await authFetch(`${API_BASE}/nanny/profile?nannyId=${nannyProfile.id}`);
       if (res.ok) {
         const data = await res.json();
         setBlockedDates(data.blocked_dates || []);
@@ -226,7 +227,7 @@ export default function NannyCalendar() {
     if (!nannyProfile?.id || !selectedDateKey) return;
     setBlockLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/nanny/profile`, {
+      const res = await authFetch(`${API_BASE}/nanny/profile`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

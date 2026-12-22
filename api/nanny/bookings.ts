@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
+import { getSession, isStaff, canActAsNanny, deny, staffBooking, limitedBooking } from '../_auth.js';
 import type { DbBookingWithNanny } from '@/types';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -8,9 +9,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const sql = getDb();
+    const session = await getSession(req, sql);
+    if (!session) return deny(res, null);
     const { nannyId } = req.query;
     
     if (!nannyId) return res.status(400).json({ error: 'nannyId is required' });
+    if (!canActAsNanny(session, nannyId)) return deny(res, session);
 
     const bookings = await sql`
       SELECT b.*, n.name as nanny_name
@@ -20,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ORDER BY b.date DESC, b.start_time DESC
     ` as DbBookingWithNanny[];
     
-    return res.status(200).json(bookings);
+    return res.status(200).json(bookings.map(isStaff(session) ? staffBooking : limitedBooking));
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     console.error('Nanny bookings error:', message);

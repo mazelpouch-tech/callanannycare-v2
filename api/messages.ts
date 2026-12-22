@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from './_db.js';
+import { getSession, isStaff, deny } from './_auth.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const sql = getDb();
@@ -7,9 +8,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCors(req, res)) return;
 
   try {
+    // Identity always comes from the session, never from what the browser sends
+    const session = await getSession(req, sql);
+    const me = isStaff(session)
+      ? { type: 'admin', id: session.admin.id, name: session.admin.name }
+      : session?.nanny ? { type: 'nanny', id: session.nanny.id, name: session.nanny.name } : null;
+    if (!me) return deny(res, session);
+    const canUseChannel = (channel: unknown) => me.type === 'admin' || channel === 'group_all' || channel === `dm_${me.id}`;
+
     // ─── GET: Fetch messages or channel list ───
     if (req.method === 'GET') {
-      const { channel, readerType, readerId } = req.query;
+      const { channel } = req.query;
+      const readerType = me.type;
+      const readerId = me.id;
 
       if (!channel) {
         return res.status(400).json({ error: 'channel is required' });
@@ -17,11 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // Return conversation list with unread counts
       if (channel === 'list') {
-        if (!readerType || !readerId) {
-          return res.status(400).json({ error: 'readerType and readerId required for list' });
-        }
-
-        const rid = parseInt(readerId as string);
+        const rid = readerId;
 
         if (readerType === 'admin') {
           // Admin sees all channels
@@ -87,6 +94,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
+      if (!canUseChannel(channel)) return deny(res, session);
+
       // Fetch messages for a specific channel (latest 50)
       const messages = await sql`
         SELECT * FROM chat_messages
@@ -99,18 +108,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // ─── POST: Send a message ───
     if (req.method === 'POST') {
-      const { channel, senderType, senderId, senderName, content } = req.body;
-      if (!channel || !senderType || !senderId || !content) {
+      const { channel, content } = req.body;
+      const { type: senderType, id: senderId, name: senderName } = me;
+      if (!channel || !content) {
         return res.status(400).json({ error: 'Missing required fields' });
       }
 
       // Nannies can only post to group_all or their own dm channel
-      if (senderType === 'nanny') {
-        const allowed = ['group_all', `dm_${senderId}`];
-        if (!allowed.includes(channel)) {
-          return res.status(403).json({ error: 'Unauthorized channel' });
-        }
-      }
+      if (!canUseChannel(channel)) return deny(res, session);
 
       const result = await sql`
         INSERT INTO chat_messages (channel, sender_type, sender_id, sender_name, content)
@@ -131,10 +136,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // ─── PUT: Mark channel as read ───
     if (req.method === 'PUT') {
-      const { channel, readerType, readerId } = req.body;
-      if (!channel || !readerType || !readerId) {
+      const { channel } = req.body;
+      const { type: readerType, id: readerId } = me;
+      if (!channel) {
         return res.status(400).json({ error: 'Missing required fields' });
       }
+      if (!canUseChannel(channel)) return deny(res, session);
 
       await sql`
         INSERT INTO chat_reads (channel, reader_type, reader_id, last_read_at)

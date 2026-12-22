@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
+import { createSession, throttleKeys, isThrottled, recordAttempt, clearAttempts, THROTTLED } from '../_auth.js';
 import type { DbNanny, DbAdminUser } from '@/types';
 
 interface NannyLoginBody {
@@ -19,12 +20,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Email and PIN are required' });
     }
 
+    const limits = throttleKeys(req, 'nanny-login', String(email));
+    if (await isThrottled(sql, limits)) return res.status(429).json(THROTTLED);
+
     const result = await sql`
       SELECT id, name, email, image, location, rating, experience, bio, specialties, languages, rate, available, status
       FROM nannies WHERE LOWER(email) = LOWER(${email}) AND pin = ${pin}
     ` as DbNanny[];
 
     if (result.length === 0) {
+      await recordAttempt(sql, limits);
       return res.status(401).json({ error: 'Invalid email or PIN' });
     }
 
@@ -39,10 +44,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // Check for linked admin account (same email) — enables dual-role access
-    let linkedAdmin: { id: number; name: string; email: string; role: string; lastLogin: string | null; loginCount: number } | null = null;
+    let linkedAdmin: { id: number; name: string; email: string; role: string; partnerSlug: string; lastLogin: string | null; loginCount: number } | null = null;
     try {
       const adminResult = await sql`
-        SELECT id, name, email, role, last_login, login_count
+        SELECT id, name, email, role, partner_slug, last_login, login_count
         FROM admin_users
         WHERE LOWER(email) = LOWER(${email}) AND is_active = true
       ` as DbAdminUser[];
@@ -53,14 +58,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           name: a.name,
           email: a.email,
           role: a.role,
+          partnerSlug: a.partner_slug || '',
           lastLogin: a.last_login,
           loginCount: a.login_count || 0,
         };
       }
     } catch { /* Non-critical — ignore if admin table lookup fails */ }
 
+    await clearAttempts(sql, limits);
+    const token = await createSession(req, sql, { nannyId: nanny.id, adminId: linkedAdmin?.id });
+
     return res.status(200).json({
       success: true,
+      token,
       nanny: {
         id: nanny.id,
         name: nanny.name,

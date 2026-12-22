@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { authFetch } from "../utils/session";
 import { Plus, Trash2, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { useData } from '../context/DataContext';
@@ -45,7 +46,7 @@ export default function PaymentPanel({ booking }: PaymentPanelProps) {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/bookings/${booking.id}?include=payments`);
+      const res = await authFetch(`/api/bookings/${booking.id}?include=payments`);
       if (!res.ok) return;
       const data = await res.json();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -109,7 +110,7 @@ export default function PaymentPanel({ booking }: PaymentPanelProps) {
     if (!payAmountNum || payAmountNum <= 0) return;
     setPayBusy(true);
     try {
-      await fetch(`/api/bookings/${booking.id}`, {
+      await authFetch(`/api/bookings/${booking.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -128,7 +129,7 @@ export default function PaymentPanel({ booking }: PaymentPanelProps) {
   };
 
   const handleDeletePayment = async (paymentId: number) => {
-    await fetch(`/api/bookings/${booking.id}`, {
+    await authFetch(`/api/bookings/${booking.id}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'deletePayment', paymentId }),
@@ -141,7 +142,7 @@ export default function PaymentPanel({ booking }: PaymentPanelProps) {
     if (!amt || amt <= 0) return;
     setOutBusy(true);
     try {
-      await fetch(`/api/bookings/${booking.id}`, {
+      await authFetch(`/api/bookings/${booking.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -159,7 +160,7 @@ export default function PaymentPanel({ booking }: PaymentPanelProps) {
   };
 
   const handleDeletePayout = async (payoutId: number) => {
-    await fetch(`/api/bookings/${booking.id}`, {
+    await authFetch(`/api/bookings/${booking.id}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'deletePayout', payoutId }),

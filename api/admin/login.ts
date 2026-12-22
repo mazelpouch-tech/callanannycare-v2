@@ -2,7 +2,11 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
 import crypto from 'crypto';
 import type { DbAdminUser, DbNanny } from '@/types';
-import { sendAdminInviteEmail } from '../_emailTemplates.js';
+import {
+  createSession, destroySession, getSession, revokeSessions, canManageUsers, deny, siteBase,
+  throttleKeys, isThrottled, recordAttempt, clearAttempts, THROTTLED,
+} from '../_auth.js';
+import { sendAdminInviteEmail, sendAdminPasswordResetEmail } from '../_emailTemplates.js';
 import seedHandler from '../_seed.js';
 
 interface AdminLoginBody {
@@ -30,13 +34,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const sql = getDb();
 
   try {
+    const session = await getSession(req, sql);
+    // Super admin accounts can only be changed by a super admin
+    const isSuperAdmin = session?.admin?.role === 'super_admin';
+
     // POST: Admin Login
     if (req.method === 'POST') {
       const { action, email, password, name, adminId, currentPassword, newPassword, resetToken } = (req.body || {}) as AdminLoginBody;
 
       // --- Seed (DB migrations & data) ---
       if (action === 'seed') {
+        if (!isSuperAdmin) return deny(res, session);
         return seedHandler(req, res);
+      }
+
+      // --- Logout (any portal) ---
+      if (action === 'logout') {
+        if (session) await destroySession(sql, session);
+        return res.status(200).json({ success: true });
       }
 
       // --- Login ---
@@ -45,25 +60,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return res.status(400).json({ error: 'Email and password are required' });
         }
 
+        const limits = throttleKeys(req, 'admin-login', String(email));
+        if (await isThrottled(sql, limits)) return res.status(429).json(THROTTLED);
+
         const result = await sql`
           SELECT id, name, email, password, role, partner_slug, is_active, last_login, login_count
           FROM admin_users
           WHERE LOWER(email) = LOWER(${email})
         ` as DbAdminUser[];
 
-        if (result.length === 0) {
+        const admin = result[0];
+        if (!admin || admin.password !== password) {
+          await recordAttempt(sql, limits);
           return res.status(401).json({ error: 'Invalid credentials' });
         }
-
-        const admin = result[0];
 
         if (!admin.is_active) {
           return res.status(403).json({ error: 'Your account has been deactivated. Contact the super admin.' });
         }
-
-        if (admin.password !== password) {
-          return res.status(401).json({ error: 'Invalid credentials' });
-        }
+        await clearAttempts(sql, limits);
 
         // Update login tracking
         await sql`
@@ -74,7 +89,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         `;
 
         // Check for linked nanny account (same email) — enables dual-role access
-        let linkedNanny: object | null = null;
+        let linkedNanny: ({ id: number } & Record<string, unknown>) | null = null;
         try {
           const nannyResult = await sql`
             SELECT id, name, email, image, location, rating, experience, bio,
@@ -104,8 +119,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           }
         } catch { /* Non-critical — ignore if nannies table lookup fails */ }
 
+        const token = await createSession(req, sql, { adminId: admin.id, nannyId: linkedNanny?.id });
+
         return res.status(200).json({
           success: true,
+          token,
           admin: {
             id: admin.id,
             name: admin.name,
@@ -121,6 +139,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // --- Add Admin User (invite via email) ---
       if (action === 'add_user') {
+        if (!canManageUsers(session)) return deny(res, session);
         const { role: newRole, partnerSlug } = (req.body || {}) as AdminLoginBody;
         if (!name || !email) {
           return res.status(400).json({ error: 'Name and email are required' });
@@ -152,9 +171,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ` as DbAdminUser[];
 
         // Send registration email
-        const host = req.headers.host || 'callanannycare.vercel.app';
-        const protocol = host.includes('localhost') ? 'http' : 'https';
-        const registrationLink = `${protocol}://${host}/admin/login?register=${registrationToken}`;
+        const registrationLink = `${siteBase(req)}/admin/login?register=${registrationToken}`;
 
         let emailSent = false;
         try {
@@ -184,6 +201,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // --- Change Password ---
       if (action === 'change_password') {
+        if (!session?.admin || session.admin.id !== Number(adminId)) return deny(res, session);
         if (!adminId || !currentPassword || !newPassword) {
           return res.status(400).json({ error: 'Admin ID, current password, and new password are required' });
         }
@@ -198,13 +216,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
 
         if (admin[0].password !== currentPassword) {
-          return res.status(401).json({ error: 'Current password is incorrect' });
+          return res.status(400).json({ error: 'Current password is incorrect' });
         }
 
         await sql`
           UPDATE admin_users SET password = ${newPassword}, updated_at = NOW()
           WHERE id = ${adminId}
         `;
+        await revokeSessions(sql, { adminId: Number(adminId) }, session.tokenHash);
 
         return res.status(200).json({ success: true, message: 'Password changed successfully' });
       }
@@ -215,10 +234,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return res.status(400).json({ error: 'Email is required' });
         }
 
-        const admin = await sql`SELECT id, name, email FROM admin_users WHERE LOWER(email) = LOWER(${email}) AND is_active = true` as DbAdminUser[];
+        const manager = canManageUsers(session);
+        if (!manager) {
+          const limits = throttleKeys(req, 'forgot', String(email));
+          if (await isThrottled(sql, limits)) return res.status(429).json(THROTTLED);
+          await recordAttempt(sql, limits);
+        }
+
+        const admin = await sql`SELECT id, name, email, role FROM admin_users WHERE LOWER(email) = LOWER(${email}) AND is_active = true` as DbAdminUser[];
         if (admin.length === 0) {
           // Don't reveal if email exists
-          return res.status(200).json({ success: true, message: 'If that email is registered, a reset link has been generated.' });
+          return res.status(200).json({ success: true, message: 'If that email is registered, a reset link has been emailed to it.' });
         }
 
         const resetTokenValue = crypto.randomBytes(32).toString('hex');
@@ -232,15 +258,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           WHERE id = ${admin[0].id}
         `;
 
-        const host = req.headers.host || 'callanannycare.vercel.app';
-        const protocol = host.includes('localhost') ? 'http' : 'https';
-        const resetLink = `${protocol}://${host}/admin/login?reset=${resetTokenValue}`;
+        const resetLink = `${siteBase(req)}/admin/login?reset=${resetTokenValue}`;
 
-        return res.status(200).json({
-          success: true,
-          message: 'Reset link generated. Share it securely with the user.',
-          resetLink
-        });
+        let emailSent = false;
+        try {
+          emailSent = await sendAdminPasswordResetEmail({ adminName: admin[0].name, adminEmail: admin[0].email, resetLink });
+        } catch (err) {
+          console.error('Failed to send password reset email:', err);
+        }
+
+        // The link itself is a credential: only a signed-in admin may copy it, everyone else gets the email
+        if (manager && (admin[0].role !== 'super_admin' || isSuperAdmin)) {
+          return res.status(200).json({
+            success: true,
+            message: emailSent ? 'Reset link emailed. You can also share it securely.' : 'Reset link generated. Share it securely with the user.',
+            resetLink
+          });
+        }
+        return res.status(200).json({ success: true, message: 'If that email is registered, a reset link has been emailed to it.' });
       }
 
       // --- Reset Password (with token) ---
@@ -275,6 +310,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             updated_at = NOW()
           WHERE id = ${admin[0].id}
         `;
+        await revokeSessions(sql, { adminId: admin[0].id });
 
         return res.status(200).json({ success: true, message: 'Password has been reset successfully. You can now log in.' });
       }
@@ -321,17 +357,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Unknown action' });
     }
 
-    // GET: List admin users (for admin panel — requires valid admin email)
-    if (req.method === 'GET') {
-      const callerEmail = req.query.adminEmail as string;
-      if (!callerEmail) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-      const callerCheck = await sql`SELECT id FROM admin_users WHERE LOWER(email) = LOWER(${callerEmail}) AND is_active = true` as AdminIdRow[];
-      if (callerCheck.length === 0) {
-        return res.status(403).json({ error: 'Forbidden' });
-      }
+    // Everything below manages admin accounts
+    if (!canManageUsers(session)) return deny(res, session);
 
+    // GET: List admin users
+    if (req.method === 'GET') {
       const admins = await sql`
         SELECT id, name, email, role, partner_slug, is_active, last_login, login_count, created_at
         FROM admin_users
@@ -364,6 +394,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(404).json({ error: 'Admin not found' });
       }
 
+      if ((existing[0].role === 'super_admin' || role === 'super_admin') && !isSuperAdmin) return deny(res, session);
+
       // Check email uniqueness if changing email
       if (email) {
         const emailCheck = await sql`SELECT id FROM admin_users WHERE LOWER(email) = LOWER(${email}) AND id != ${adminId}` as AdminIdRow[];
@@ -391,6 +423,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ` as DbAdminUser[];
 
       const a = updated[0];
+      if (!a.is_active) await revokeSessions(sql, { adminId: a.id });
       return res.status(200).json({
         success: true,
         admin: {
@@ -423,6 +456,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(404).json({ error: 'Admin not found' });
       }
 
+      if (target[0].role === 'super_admin' && !isSuperAdmin) return deny(res, session);
       if (target[0].role === 'super_admin' && superAdmins.length <= 1) {
         return res.status(400).json({ error: 'Cannot delete the last super admin' });
       }

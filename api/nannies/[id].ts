@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
+import { getSession, isStaff, deny, publicNanny, staffNanny, revokeSessions } from '../_auth.js';
 import type { DbNanny, NannyStatus } from '@/types';
 
 interface UpdateNannyBody {
@@ -33,9 +34,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (setCors(req, res)) return;
 
   try {
+    const session = await getSession(req, sql);
+    const staff = isStaff(session);
+    if (req.method !== 'GET' && !staff) return deny(res, session);
+
     if (req.method === 'GET') {
       const result = await sql`SELECT * FROM nannies WHERE id = ${id}` as DbNanny[];
       if (result.length === 0) return res.status(404).json({ error: 'Nanny not found' });
+      if (!staff) return res.status(200).json(publicNanny(result[0]));
 
       // Also fetch blocked dates for admin viewing
       const blockedDates = await sql`
@@ -43,7 +49,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         WHERE nanny_id = ${id} ORDER BY date ASC
       ` as BlockedDateRow[];
 
-      return res.status(200).json({ ...result[0], blocked_dates: blockedDates });
+      return res.status(200).json({ ...staffNanny(result[0]), blocked_dates: blockedDates });
     }
 
     if (req.method === 'PUT') {
@@ -88,6 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       // ────────────────────────────────────────────────────────────
 
+      const before = await sql`SELECT pin FROM nannies WHERE id = ${id}` as { pin: string }[];
       const result = await sql`
         UPDATE nannies SET
           name = COALESCE(${name}, name),
@@ -109,7 +116,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         RETURNING *
       ` as DbNanny[];
       if (result.length === 0) return res.status(404).json({ error: 'Nanny not found' });
-      return res.status(200).json(result[0]);
+      // A new PIN or a blocked account signs the nanny out everywhere
+      if ((pin !== undefined && pin !== before[0]?.pin) || status === 'blocked') {
+        await revokeSessions(sql, { nannyId: Number(id) });
+      }
+      return res.status(200).json(staffNanny(result[0]));
     }
     
     if (req.method === 'DELETE') {
