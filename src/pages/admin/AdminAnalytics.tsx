@@ -373,7 +373,7 @@ export default function AdminAnalytics() {
           const items = [
             { label: "Completed", count: counts.completed, color: "bg-blue-500", pct: Math.round((counts.completed / total) * 100) },
             { label: "Confirmed", count: counts.confirmed, color: "bg-green-500", pct: Math.round((counts.confirmed / total) * 100) },
-            { label: "Pending", count: counts.pending, color: "bg-orange-400", pct: Math.round((counts.pending / total) * 100) },
+            { label: "Pending", count: counts.pending, color: "bg-yellow-400", pct: Math.round((counts.pending / total) * 100) },
             { label: "Cancelled", count: counts.cancelled, color: "bg-gray-400", pct: Math.round((counts.cancelled / total) * 100) },
           ];
           return (

@@ -56,7 +56,7 @@ function buildQuoteHtml(data: QuotePdfData): { html: string; ref: string } {
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #2d3748; background: #f5f5f5; padding: 0; margin: 0; }
   .page { width: 794px; min-height: 1100px; margin: 0 auto; background: #fff; overflow: hidden; }
-  .header { background: linear-gradient(135deg, #c2703a 0%, #e8956e 50%, #f0b08a 100%); padding: 36px 44px 28px; color: #fff; }
+  .header { background: linear-gradient(135deg, #ca3232 0%, #ca3232 50%, #ca3232 100%); padding: 36px 44px 28px; color: #fff; }
   .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
   .header-label { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: 3px; opacity: 0.85; }
   .header-num { font-size: 40px; font-weight: 800; margin: 4px 0 4px; }
@@ -77,10 +77,10 @@ function buildQuoteHtml(data: QuotePdfData): { html: string; ref: string } {
   .card-row-label { font-size: 18px; color: #5a5a5a; display: flex; align-items: center; gap: 10px; }
   .card-row-label .icon { font-size: 18px; color: #a0937e; }
   .card-row-value { font-size: 18px; font-weight: 700; color: #1a202c; }
-  .taxi-row .card-row-label { color: #c2703a; }
-  .taxi-row .card-row-label .icon { color: #c2703a; }
-  .taxi-row .card-row-value { color: #c2703a; }
-  .total-box { background: linear-gradient(135deg, #c2703a 0%, #e8956e 50%, #f0b08a 100%); border-radius: 16px; padding: 24px; text-align: center; margin-top: 8px; }
+  .taxi-row .card-row-label { color: #ca3232; }
+  .taxi-row .card-row-label .icon { color: #ca3232; }
+  .taxi-row .card-row-value { color: #ca3232; }
+  .total-box { background: linear-gradient(135deg, #ca3232 0%, #ca3232 50%, #ca3232 100%); border-radius: 16px; padding: 24px; text-align: center; margin-top: 8px; }
   .total-label { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; color: rgba(255,255,255,0.8); margin-bottom: 6px; }
   .total-amount { font-size: 52px; font-weight: 800; color: #fff; }
   .total-amount .currency { font-size: 30px; font-weight: 600; vertical-align: super; margin-left: 3px; opacity: 0.85; }
@@ -88,18 +88,18 @@ function buildQuoteHtml(data: QuotePdfData): { html: string; ref: string } {
   .policy { background: #faf8f5; border: 1px solid #f0ece6; border-radius: 16px; padding: 20px 28px; margin-top: 16px; }
   .policy-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 2.5px; color: #8a7e6e; margin-bottom: 12px; }
   .policy-item { font-size: 14px; color: #5a5a5a; line-height: 1.5; padding: 3px 0; display: flex; gap: 10px; }
-  .policy-item .bullet { color: #c2703a; font-weight: 700; flex-shrink: 0; }
+  .policy-item .bullet { color: #ca3232; font-weight: 700; flex-shrink: 0; }
   .notes-section { margin-top: 16px; padding: 16px 24px; background: #fffbf5; border: 1px dashed #e8d5c0; border-radius: 16px; }
   .notes-label { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #a0937e; margin-bottom: 6px; }
   .notes-text { font-size: 16px; color: #5a5a5a; line-height: 1.5; white-space: pre-wrap; }
   .footer { text-align: center; padding: 20px 44px; border-top: 1px solid #f0ece6; margin-top: 16px; }
-  .footer-brand { font-size: 20px; font-weight: 700; color: #c2703a; margin-bottom: 2px; }
+  .footer-brand { font-size: 20px; font-weight: 700; color: #ca3232; margin-bottom: 2px; }
   .footer-line { font-size: 15px; color: #a0937e; line-height: 1.6; }
-  .footer-valid { font-size: 13px; color: #c2703a; font-weight: 600; margin-top: 10px; padding: 8px 20px; background: #fff5ee; border-radius: 10px; display: inline-block; }
+  .footer-valid { font-size: 13px; color: #ca3232; font-weight: 600; margin-top: 10px; padding: 8px 20px; background: #fdf3f3; border-radius: 10px; display: inline-block; }
   .back-bar { max-width: 794px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 8px; position: sticky; top: 0; z-index: 100; background: #fff; }
   .back-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 20px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.2s; }
   .back-btn:disabled { opacity: 0.5; pointer-events: none; }
-  .back-btn.close { background: linear-gradient(135deg, #c2703a 0%, #e8956e 100%); color: #fff; }
+  .back-btn.close { background: linear-gradient(135deg, #ca3232 0%, #ca3232 100%); color: #fff; }
   .back-btn.print { background: #f0ece6; color: #5a5a5a; }
   .back-btn.share { background: #e8f4e8; color: #16a34a; }
   .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; }

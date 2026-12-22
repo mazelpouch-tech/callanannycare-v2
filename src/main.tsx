@@ -50,7 +50,7 @@ try {
     <div style="padding:2rem;font-family:sans-serif;text-align:center">
       <h1 style="color:#c00">Failed to load</h1>
       <pre style="text-align:left;background:#f5f5f5;padding:1rem;border-radius:8px;overflow:auto;max-width:600px;margin:1rem auto">${e}</pre>
-      <button onclick="location.reload()" style="margin-top:1rem;padding:8px 20px;background:#f97316;color:#fff;border:none;border-radius:8px;cursor:pointer">Reload</button>
+      <button onclick="location.reload()" style="margin-top:1rem;padding:8px 20px;background:#ca3232;color:#fff;border:none;border-radius:8px;cursor:pointer">Reload</button>
     </div>
   `
 }

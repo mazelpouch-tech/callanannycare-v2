@@ -106,7 +106,7 @@ function PayChart({ bookings, t, locale }: PayChartProps) {
                 >
                   <div className="w-full gradient-warm" style={{ height: baseHPct > 0 ? `${(baseHPct / Math.max(heightPct, 1)) * 100}%` : "100%" }} />
                   {taxiHPct > 0 && (
-                    <div className="w-full bg-orange-400" style={{ height: `${(taxiHPct / Math.max(heightPct, 1)) * 100}%` }} />
+                    <div className="w-full bg-orange-300" style={{ height: `${(taxiHPct / Math.max(heightPct, 1)) * 100}%` }} />
                   )}
                 </div>
               </div>
@@ -122,7 +122,7 @@ function PayChart({ bookings, t, locale }: PayChartProps) {
           <span className="text-[10px] text-muted-foreground">{t("nanny.dashboard.hourlyPay")}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-3 h-2 rounded-sm bg-orange-400 inline-block" />
+          <span className="w-3 h-2 rounded-sm bg-orange-300 inline-block" />
           <span className="text-[10px] text-muted-foreground">{t("nanny.dashboard.taxiFee")}</span>
         </div>
       </div>

@@ -171,7 +171,7 @@ export default function SupervisorAssignments() {
           <p className="text-xs text-muted-foreground mt-1">Confirmed</p>
         </div>
         <div className="bg-card rounded-2xl border border-border p-4 text-center">
-          <p className="text-2xl font-bold text-orange-600">{pendingCount}</p>
+          <p className="text-2xl font-bold text-yellow-600">{pendingCount}</p>
           <p className="text-xs text-muted-foreground mt-1">Pending</p>
         </div>
       </div>
@@ -244,12 +244,12 @@ export default function SupervisorAssignments() {
                         <div className="flex items-start gap-3">
                           {/* Status indicator */}
                           <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                            b.status === "confirmed" ? "bg-green-50" : b.status === "pending" ? "bg-orange-50" : "bg-gray-50"
+                            b.status === "confirmed" ? "bg-green-50" : b.status === "pending" ? "bg-yellow-50" : "bg-gray-50"
                           }`}>
                             {b.status === "confirmed" ? (
                               <CheckCircle className="w-4 h-4 text-green-600" />
                             ) : b.status === "pending" ? (
-                              <AlertTriangle className="w-4 h-4 text-orange-600" />
+                              <AlertTriangle className="w-4 h-4 text-yellow-600" />
                             ) : (
                               <CalendarDays className="w-4 h-4 text-gray-400" />
                             )}
@@ -262,7 +262,7 @@ export default function SupervisorAssignments() {
                                 b.status === "confirmed"
                                   ? "bg-green-50 text-green-700 border border-green-200"
                                   : b.status === "pending"
-                                  ? "bg-orange-50 text-orange-700 border border-orange-200"
+                                  ? "bg-yellow-50 text-yellow-700 border border-yellow-200"
                                   : "bg-gray-50 text-gray-700 border border-gray-200"
                               }`}>
                                 {b.status}

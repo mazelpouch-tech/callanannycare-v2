@@ -21,7 +21,7 @@ export async function initStatusBar() {
   try {
     const { StatusBar, Style } = await import('@capacitor/status-bar');
     await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#f97316' });
+    await StatusBar.setBackgroundColor({ color: '#ca3232' });
     await StatusBar.show();
   } catch (e) {
     console.warn('StatusBar init failed:', e);

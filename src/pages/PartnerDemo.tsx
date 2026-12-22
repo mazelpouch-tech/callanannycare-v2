@@ -83,7 +83,7 @@ const copy = {
     platformTitle: "Platform Preview",
     platformSub: "A polished, professional interface your guests and team will love.",
     panels: [
-      { label: "Guest Booking", color: "from-[#c17448] to-[#d4895a]" },
+      { label: "Guest Booking", color: "from-[#ca3232] to-[#ca3232]" },
       { label: "Admin Dashboard", color: "from-[#4a7a5c] to-[#5a9470]" },
       { label: "Nanny Portal", color: "from-[#7a5c8c] to-[#9a7aaa]" },
     ],
@@ -154,7 +154,7 @@ const copy = {
     platformTitle: "Aperçu de la Plateforme",
     platformSub: "Une interface soignée et professionnelle que vos clients et votre équipe adoreront.",
     panels: [
-      { label: "Réservation Client", color: "from-[#c17448] to-[#d4895a]" },
+      { label: "Réservation Client", color: "from-[#ca3232] to-[#ca3232]" },
       { label: "Tableau de Bord", color: "from-[#4a7a5c] to-[#5a9470]" },
       { label: "Portail Nounou", color: "from-[#7a5c8c] to-[#9a7aaa]" },
     ],
@@ -180,10 +180,10 @@ function BookingMockup() {
       <div className="p-5">
         <div className="flex gap-2 mb-4">
           {[1,2,3,4].map(n => (
-            <div key={n} className={`flex-1 h-1.5 rounded-full ${n === 1 ? "bg-[#c17448]" : "bg-[#e8dfd6]"}`} />
+            <div key={n} className={`flex-1 h-1.5 rounded-full ${n === 1 ? "bg-[#ca3232]" : "bg-[#e8dfd6]"}`} />
           ))}
         </div>
-        <p className="text-xs font-semibold text-[#c17448] uppercase tracking-wider mb-1">Step 1 of 4</p>
+        <p className="text-xs font-semibold text-[#ca3232] uppercase tracking-wider mb-1">Step 1 of 4</p>
         <h3 className="font-bold text-base text-[#2b1f17] mb-3">Choose Date & Time</h3>
         <div className="bg-white rounded-xl border border-[#e8dfd6] p-3 mb-3">
           <div className="text-center text-xs font-semibold text-[#2b1f17] mb-2">March 2026</div>
@@ -192,7 +192,7 @@ function BookingMockup() {
           </div>
           <div className="grid grid-cols-7 gap-1 text-[10px] text-center">
             {["","","","","","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"].map((d,i) => (
-              <div key={i} className={`py-0.5 rounded-full ${d === "15" ? "bg-[#c17448] text-white font-bold" : "text-[#2b1f17]"}`}>{d}</div>
+              <div key={i} className={`py-0.5 rounded-full ${d === "15" ? "bg-[#ca3232] text-white font-bold" : "text-[#2b1f17]"}`}>{d}</div>
             ))}
           </div>
         </div>
@@ -206,7 +206,7 @@ function BookingMockup() {
             <p className="font-semibold text-[#2b1f17]">2:00 PM</p>
           </div>
         </div>
-        <button className="w-full py-2 rounded-xl text-white text-sm font-semibold" style={{background: "linear-gradient(135deg, #c17448, #d4895a)"}}>
+        <button className="w-full py-2 rounded-xl text-white text-sm font-semibold" style={{background: "linear-gradient(135deg, #ca3232, #ca3232)"}}>
           Continue →
         </button>
       </div>
@@ -226,7 +226,7 @@ function AdminMockup() {
     <div className="bg-[#faf7f4] rounded-2xl overflow-hidden shadow-xl border border-[#e8dfd6]" style={{ fontFamily: "'Nunito', sans-serif" }}>
       <div className="bg-white border-b border-[#e8dfd6] px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-[#c17448] flex items-center justify-center">
+          <div className="w-6 h-6 rounded-lg bg-[#ca3232] flex items-center justify-center">
             <span className="text-white text-[9px] font-bold">CaN</span>
           </div>
           <span className="text-xs font-bold text-[#2b1f17]">Admin Dashboard</span>
@@ -240,7 +240,7 @@ function AdminMockup() {
       <div className="p-4">
         <div className="grid grid-cols-3 gap-2 mb-3">
           {[
-            { label: "Today", val: "8", color: "text-[#c17448]" },
+            { label: "Today", val: "8", color: "text-[#ca3232]" },
             { label: "Nannies", val: "12", color: "text-[#4a7a5c]" },
             { label: "Revenue", val: "€640", color: "text-[#7a5c8c]" },
           ].map((s, i) => (
@@ -273,7 +273,7 @@ function NannyMockup() {
   return (
     <div className="bg-[#faf7f4] rounded-2xl overflow-hidden shadow-xl border border-[#e8dfd6]" style={{ fontFamily: "'Nunito', sans-serif" }}>
       <div className="bg-white border-b border-[#e8dfd6] px-4 py-3 flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-[#e8dfd6] flex items-center justify-center text-[11px] font-bold text-[#c17448]">FZ</div>
+        <div className="w-8 h-8 rounded-full bg-[#e8dfd6] flex items-center justify-center text-[11px] font-bold text-[#ca3232]">FZ</div>
         <div>
           <p className="text-[11px] font-bold text-[#2b1f17]">Fatima Zahra</p>
           <div className="flex items-center gap-1">
@@ -305,10 +305,10 @@ function NannyMockup() {
             </div>
           ))}
         </div>
-        <div className="mt-3 bg-[#c17448]/10 rounded-xl p-2.5 border border-[#c17448]/20">
+        <div className="mt-3 bg-[#ca3232]/10 rounded-xl p-2.5 border border-[#ca3232]/20">
           <div className="flex items-center gap-2">
-            <Bell className="w-3.5 h-3.5 text-[#c17448]" />
-            <p className="text-[10px] font-semibold text-[#c17448]">New booking assigned!</p>
+            <Bell className="w-3.5 h-3.5 text-[#ca3232]" />
+            <p className="text-[10px] font-semibold text-[#ca3232]">New booking assigned!</p>
           </div>
           <p className="text-[9px] text-[#9a8878] mt-0.5 ml-5">Emma Clarke · Today 4:00 PM</p>
         </div>
@@ -359,7 +359,7 @@ export default function PartnerDemo() {
             <a
               href="https://wa.me/212600000000"
               className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ background: "linear-gradient(135deg, #c17448, #d4895a)" }}
+              style={{ background: "linear-gradient(135deg, #ca3232, #ca3232)" }}
             >
               {c.nav.demo}
             </a>
@@ -369,18 +369,18 @@ export default function PartnerDemo() {
 
       {/* ── Hero ── */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#c17448]/5 to-[#4a7a5c]/5" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#ca3232]/5 to-[#4a7a5c]/5" />
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-12">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#c17448]/10 text-[#c17448] border border-[#c17448]/20 mb-5">
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#ca3232]/10 text-[#ca3232] border border-[#ca3232]/20 mb-5">
                 <Star className="w-3.5 h-3.5" />
                 {c.hero.badge}
               </span>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight mb-5" style={{ fontFamily: "'Fredoka', sans-serif" }}>
                 {c.hero.title.split("Childcare").map((part, i) => (
                   i === 0
-                    ? <span key={i}>{part}<span className="text-[#c17448]">Childcare</span></span>
+                    ? <span key={i}>{part}<span className="text-[#ca3232]">Childcare</span></span>
                     : <span key={i}>{part}</span>
                 ))}
               </h1>
@@ -391,7 +391,7 @@ export default function PartnerDemo() {
                 <a
                   href="mailto:info@callanannycare.com"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm shadow-lg transition-all hover:opacity-90 hover:-translate-y-0.5"
-                  style={{ background: "linear-gradient(135deg, #c17448, #d4895a)" }}
+                  style={{ background: "linear-gradient(135deg, #ca3232, #ca3232)" }}
                 >
                   {c.hero.cta1}
                   <ArrowRight className="w-4 h-4" />
@@ -445,7 +445,7 @@ export default function PartnerDemo() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {c.stats.map((s, i) => (
               <div key={i} className="text-center">
-                <p className="text-3xl font-bold text-[#c17448] mb-1" style={{ fontFamily: "'Fredoka', sans-serif" }}>{s.value}</p>
+                <p className="text-3xl font-bold text-[#ca3232] mb-1" style={{ fontFamily: "'Fredoka', sans-serif" }}>{s.value}</p>
                 <p className="text-sm text-[#9a8878]">{s.label}</p>
               </div>
             ))}
@@ -467,12 +467,12 @@ export default function PartnerDemo() {
               <div key={i} className="relative bg-white rounded-2xl border border-[#e8dfd6] p-6 shadow-soft">
                 {i < 2 && (
                   <div className="hidden md:block absolute top-10 -right-3 z-10">
-                    <ArrowRight className="w-6 h-6 text-[#c17448]/40" />
+                    <ArrowRight className="w-6 h-6 text-[#ca3232]/40" />
                   </div>
                 )}
                 <div className="flex items-center gap-3 mb-4">
-                  <span className="text-3xl font-bold text-[#c17448]/20" style={{ fontFamily: "'Fredoka', sans-serif" }}>{step.num}</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#c17448]/10 text-[#c17448]">{step.role}</span>
+                  <span className="text-3xl font-bold text-[#ca3232]/20" style={{ fontFamily: "'Fredoka', sans-serif" }}>{step.num}</span>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ca3232]/10 text-[#ca3232]">{step.role}</span>
                 </div>
                 <h3 className="font-bold text-lg text-[#2b1f17] mb-2" style={{ fontFamily: "'Fredoka', sans-serif" }}>{step.title}</h3>
                 <p className="text-sm text-[#6b5a50] leading-relaxed">{step.desc}</p>
@@ -522,8 +522,8 @@ export default function PartnerDemo() {
               const Icon = f.icon;
               return (
                 <div key={i} className="bg-white rounded-2xl border border-[#e8dfd6] p-5 hover:shadow-lg hover:-translate-y-0.5 transition-all">
-                  <div className="w-10 h-10 rounded-xl bg-[#c17448]/10 flex items-center justify-center mb-3">
-                    <Icon className="w-5 h-5 text-[#c17448]" />
+                  <div className="w-10 h-10 rounded-xl bg-[#ca3232]/10 flex items-center justify-center mb-3">
+                    <Icon className="w-5 h-5 text-[#ca3232]" />
                   </div>
                   <h3 className="font-bold text-sm text-[#2b1f17] mb-1.5">{f.title}</h3>
                   <p className="text-xs text-[#6b5a50] leading-relaxed">{f.desc}</p>
@@ -548,8 +548,8 @@ export default function PartnerDemo() {
               const Icon = b.icon;
               return (
                 <div key={i} className="text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-[#c17448]/20 flex items-center justify-center mx-auto mb-4">
-                    <Icon className="w-6 h-6 text-[#c17448]" />
+                  <div className="w-12 h-12 rounded-2xl bg-[#ca3232]/20 flex items-center justify-center mx-auto mb-4">
+                    <Icon className="w-6 h-6 text-[#ca3232]" />
                   </div>
                   <h3 className="font-bold text-sm mb-2">{b.title}</h3>
                   <p className="text-xs text-[#c8b5a5] leading-relaxed">{b.desc}</p>
@@ -588,7 +588,7 @@ export default function PartnerDemo() {
       </section>
 
       {/* ── CTA ── */}
-      <section className="py-16 sm:py-20 bg-gradient-to-br from-[#c17448] to-[#a85e38] text-white">
+      <section className="py-16 sm:py-20 bg-gradient-to-br from-[#ca3232] to-[#a32626] text-white">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold mb-4" style={{ fontFamily: "'Fredoka', sans-serif" }}>
             {c.ctaTitle}
@@ -596,7 +596,7 @@ export default function PartnerDemo() {
           <p className="text-white/80 mb-8 text-sm sm:text-base leading-relaxed">{c.ctaSub}</p>
           <a
             href="mailto:info@callanannycare.com?subject=Partnership Demo Request"
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-white text-[#c17448] font-bold text-sm shadow-xl hover:bg-white/95 transition-all hover:-translate-y-0.5 mb-6"
+            className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-white text-[#ca3232] font-bold text-sm shadow-xl hover:bg-white/95 transition-all hover:-translate-y-0.5 mb-6"
           >
             <Mail className="w-4 h-4" />
             {c.ctaBtn}

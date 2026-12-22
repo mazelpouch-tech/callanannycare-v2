@@ -237,7 +237,7 @@ export default function ReviewNanny() {
           <button
             onClick={handleSubmit}
             disabled={rating === 0 || submitting}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-600 hover:to-pink-600 shadow-md hover:shadow-lg"
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-700 hover:to-pink-600 shadow-md hover:shadow-lg"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />

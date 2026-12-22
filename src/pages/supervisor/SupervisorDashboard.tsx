@@ -129,7 +129,7 @@ export default function SupervisorDashboard() {
         <div className="bg-card rounded-2xl border border-border overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <h2 className="font-semibold text-foreground flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-orange-500" />
+              <AlertTriangle className="w-4 h-4 text-yellow-500" />
               Pending Bookings ({pendingBookings.length})
             </h2>
             <Link to="/supervisor/bookings?status=pending" className="text-xs text-violet-600 hover:underline font-medium">
@@ -144,8 +144,8 @@ export default function SupervisorDashboard() {
             ) : (
               pendingBookings.slice(0, 5).map((b) => (
                 <div key={b.id} className="px-5 py-3 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-orange-50 flex items-center justify-center shrink-0">
-                    <Clock className="w-4 h-4 text-orange-600" />
+                  <div className="w-8 h-8 rounded-full bg-yellow-50 flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4 text-yellow-600" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{b.clientName}</p>
@@ -180,10 +180,10 @@ export default function SupervisorDashboard() {
               upcomingBookings.map((b) => (
                 <div key={b.id} className="px-5 py-3 flex items-center gap-3">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                    b.status === "confirmed" ? "bg-green-50" : "bg-orange-50"
+                    b.status === "confirmed" ? "bg-green-50" : "bg-yellow-50"
                   }`}>
                     <CalendarDays className={`w-4 h-4 ${
-                      b.status === "confirmed" ? "text-green-600" : "text-orange-600"
+                      b.status === "confirmed" ? "text-green-600" : "text-yellow-600"
                     }`} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -195,7 +195,7 @@ export default function SupervisorDashboard() {
                   <div className="text-right">
                     <span className="text-sm font-semibold text-foreground">{b.totalPrice}€</span>
                     <span className={`block text-[10px] font-medium ${
-                      b.status === "confirmed" ? "text-green-600" : "text-orange-600"
+                      b.status === "confirmed" ? "text-green-600" : "text-yellow-600"
                     }`}>
                       {b.status}
                     </span>

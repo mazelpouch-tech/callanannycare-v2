@@ -219,7 +219,7 @@ export default function AdminLayout() {
               <span>{label}</span>
               {label === "Bookings" && (stats?.pendingBookings || 0) > 0 && (
                 <span className={`ml-auto text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full ${
-                  hasCriticalPending ? "bg-red-500 animate-pulse" : "bg-orange-500"
+                  hasCriticalPending ? "bg-red-500 animate-pulse" : "bg-yellow-600"
                 }`}>
                   {stats?.pendingBookings && stats.pendingBookings > 9 ? "9+" : stats?.pendingBookings}
                 </span>

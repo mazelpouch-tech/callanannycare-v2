@@ -199,7 +199,7 @@ export default function ReviewNannyPublic() {
 
         {/* Leave a Review Form — after existing reviews */}
         <div className="bg-white rounded-2xl shadow-lg mt-6 overflow-hidden">
-          <div className="bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-4 text-white">
+          <div className="bg-gradient-to-r from-orange-500 to-orange-500 px-6 py-4 text-white">
             <h2 className="text-lg font-bold font-serif">Leave a Review</h2>
             <p className="text-white/80 text-sm">Share your experience with {name}</p>
           </div>
@@ -278,7 +278,7 @@ export default function ReviewNannyPublic() {
                 <button
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-600 hover:to-pink-600 shadow-md hover:shadow-lg"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-700 hover:to-pink-600 shadow-md hover:shadow-lg"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {submitting ? "Submitting..." : "Submit Review"}

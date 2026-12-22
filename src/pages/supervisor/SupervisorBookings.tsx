@@ -11,7 +11,7 @@ import type { BookingStatus } from "@/types";
 import PaymentPanel from "../../components/PaymentPanel";
 
 const statusConfig: Record<BookingStatus, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "bg-orange-50 text-orange-700 border border-orange-200" },
+  pending: { label: "Pending", className: "bg-yellow-50 text-yellow-700 border border-yellow-200" },
   confirmed: { label: "Confirmed", className: "bg-green-50 text-green-700 border border-green-200" },
   completed: { label: "Completed", className: "bg-blue-50 text-blue-700 border border-blue-200" },
   cancelled: { label: "Cancelled", className: "bg-red-50 text-red-700 border border-red-200" },

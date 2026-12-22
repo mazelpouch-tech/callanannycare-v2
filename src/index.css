@@ -10,7 +10,7 @@
   --color-foreground: hsl(20 20% 15%);
   --color-card: hsl(30 20% 95%);
   --color-card-foreground: hsl(20 20% 15%);
-  --color-primary: hsl(14 60% 55%);
+  --color-primary: #ca3232;
   --color-primary-foreground: hsl(30 25% 97%);
   --color-secondary: hsl(45 30% 90%);
   --color-secondary-foreground: hsl(20 20% 20%);
@@ -21,8 +21,21 @@
   --color-destructive: hsl(0 84.2% 60.2%);
   --color-border: hsl(30 15% 88%);
   --color-input: hsl(30 15% 88%);
-  --color-ring: hsl(14 60% 55%);
+  --color-ring: #ca3232;
   --radius: 0.75rem;
+  /* The brand red (#ca3232) replaces Tailwind's orange scale, so every
+     orange-* utility renders as brand red or a tint/shade of it. */
+  --color-orange-50: #fdf3f3;
+  --color-orange-100: #fbe5e5;
+  --color-orange-200: #f6cfcf;
+  --color-orange-300: #eeabab;
+  --color-orange-400: #dc6666;
+  --color-orange-500: #ca3232;
+  --color-orange-600: #ca3232;
+  --color-orange-700: #a32626;
+  --color-orange-800: #872323;
+  --color-orange-900: #712323;
+  --color-orange-950: #3d0f0f;
 }
 
 body {
@@ -52,7 +65,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .gradient-warm {
-  background: linear-gradient(135deg, hsl(14 60% 55%), hsl(25 70% 60%));
+  background: #ca3232;
 }
 
 .gradient-sand {
@@ -60,14 +73,14 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .text-gradient-warm {
-  background: linear-gradient(135deg, hsl(14 60% 55%), hsl(25 70% 60%));
+  background: #ca3232;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .shadow-warm {
-  box-shadow: 0 4px 20px -4px hsl(14 60% 55% / 0.2);
+  box-shadow: 0 4px 20px -4px rgb(202 50 50 / 0.2);
 }
 
 .shadow-soft {

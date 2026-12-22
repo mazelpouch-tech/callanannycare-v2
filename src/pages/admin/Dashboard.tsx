@@ -16,7 +16,7 @@ import type { Booking, BookingStatus } from "@/types";
 // ─── Urgency Badge ───────────────────────────────────────────────
 
 const statusConfig: Record<BookingStatus, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "bg-orange-50 text-orange-700 border border-orange-200" },
+  pending: { label: "Pending", className: "bg-yellow-50 text-yellow-700 border border-yellow-200" },
   confirmed: { label: "Confirmed", className: "bg-green-50 text-green-700 border border-green-200" },
   completed: { label: "Completed", className: "bg-blue-50 text-blue-700 border border-blue-200" },
   cancelled: { label: "Cancelled", className: "bg-red-50 text-red-700 border border-red-200" },
@@ -107,7 +107,7 @@ export default function Dashboard() {
 
   const agendaStatusDot = (status: string) => {
     switch (status) {
-      case "pending":   return "bg-orange-400";
+      case "pending":   return "bg-yellow-400";
       case "confirmed": return "bg-green-500";
       case "completed": return "bg-blue-500";
       default:          return "bg-gray-400";
@@ -116,7 +116,7 @@ export default function Dashboard() {
 
   const agendaStatusChip = (status: string) => {
     switch (status) {
-      case "pending":   return "border-l-2 border-orange-400 bg-orange-50/80";
+      case "pending":   return "border-l-2 border-yellow-400 bg-yellow-50/80";
       case "confirmed": return "border-l-2 border-green-400 bg-green-50/80";
       case "completed": return "border-l-2 border-blue-400 bg-blue-50/80";
       default:          return "border-l-2 border-gray-300 bg-gray-50/80";
@@ -155,10 +155,10 @@ export default function Dashboard() {
         </Link>
 
         {/* Pending Bookings */}
-        <Link to="/admin/bookings?status=pending" className="bg-card rounded-xl border border-border p-5 shadow-soft hover:shadow-warm hover:border-orange-300/50 transition-all cursor-pointer group">
+        <Link to="/admin/bookings?status=pending" className="bg-card rounded-xl border border-border p-5 shadow-soft hover:shadow-warm hover:border-yellow-300/50 transition-all cursor-pointer group">
           <div className="flex items-center justify-between mb-3">
-            <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center group-hover:bg-orange-100 transition-colors">
-              <Clock className="w-5 h-5 text-orange-700" />
+            <div className="w-10 h-10 bg-yellow-50 rounded-xl flex items-center justify-center group-hover:bg-yellow-100 transition-colors">
+              <Clock className="w-5 h-5 text-yellow-700" />
             </div>
             <div className="text-right">
               <p className="text-[10px] text-muted-foreground">Avg Value</p>
@@ -269,7 +269,7 @@ export default function Dashboard() {
 
         {/* Status legend */}
         <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-400" /> Pending</span>
+          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-yellow-400" /> Pending</span>
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" /> Confirmed</span>
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> Completed</span>
           <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-gray-400" /> Cancelled</span>

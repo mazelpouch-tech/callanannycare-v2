@@ -25,9 +25,9 @@ const typeConfig = {
   },
   new_booking: {
     icon: CalendarPlus,
-    bg: "bg-orange-50 border-orange-200",
-    iconColor: "text-orange-600",
-    textColor: "text-orange-900",
+    bg: "bg-yellow-50 border-yellow-200",
+    iconColor: "text-yellow-600",
+    textColor: "text-yellow-900",
   },
   cancelled: {
     icon: XCircle,

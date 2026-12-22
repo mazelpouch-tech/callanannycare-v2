@@ -21,7 +21,7 @@ import type { Booking, BookingStatus } from "@/types";
 const statusConfig: Record<BookingStatus, { label: string; className: string }> = {
   pending: {
     label: "Pending",
-    className: "bg-orange-50 text-orange-700 border border-orange-200",
+    className: "bg-yellow-50 text-yellow-700 border border-yellow-200",
   },
   confirmed: {
     label: "Confirmed",
@@ -161,7 +161,7 @@ export function PartnerBookingsView({ slug, mode = "admin" }: { slug: string | u
             <Clock className="w-4 h-4" />
             Pending
           </div>
-          <p className="text-2xl font-bold text-orange-600">{stats.pending}</p>
+          <p className="text-2xl font-bold text-yellow-600">{stats.pending}</p>
         </div>
         <div className="bg-card rounded-2xl border border-border p-5">
           <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">

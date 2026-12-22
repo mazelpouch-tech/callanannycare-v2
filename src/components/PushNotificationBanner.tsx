@@ -152,7 +152,7 @@ export default function PushNotificationBanner({ userType, userId }: Props) {
           <button
             onClick={handleSubscribe}
             disabled={loading}
-            className="px-3 py-1.5 bg-orange-500 text-white text-sm rounded-md hover:bg-orange-600 disabled:opacity-50"
+            className="px-3 py-1.5 bg-orange-500 text-white text-sm rounded-md hover:bg-orange-700 disabled:opacity-50"
           >
             {loading ? 'Enabling...' : 'Enable'}
           </button>

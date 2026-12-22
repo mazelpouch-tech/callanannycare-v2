@@ -684,7 +684,7 @@ export default function AdminInvoices() {
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #2d3748; background: #fff; padding: 0; margin: 0; }
   .page { max-width: 480px; margin: 0 auto; background: #fff; overflow: hidden; }
-  .header { background: linear-gradient(135deg, #c2703a 0%, #e8956e 50%, #f0b08a 100%); padding: 24px 28px 20px; color: #fff; }
+  .header { background: linear-gradient(135deg, #ca3232 0%, #ca3232 50%, #ca3232 100%); padding: 24px 28px 20px; color: #fff; }
   .header-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; opacity: 0.85; }
   .header-num { font-size: 28px; font-weight: 800; margin: 2px 0 4px; }
   .header-date { font-size: 13px; opacity: 0.85; }
@@ -703,10 +703,10 @@ export default function AdminInvoices() {
   .card-row-label { font-size: 13px; color: #5a5a5a; display: flex; align-items: center; gap: 8px; }
   .card-row-label .icon { font-size: 14px; color: #a0937e; }
   .card-row-value { font-size: 14px; font-weight: 700; color: #1a202c; }
-  .taxi-row .card-row-label { color: #c2703a; }
-  .taxi-row .card-row-label .icon { color: #c2703a; }
-  .taxi-row .card-row-value { color: #c2703a; }
-  .total-box { background: linear-gradient(135deg, #c2703a 0%, #e8956e 50%, #f0b08a 100%); border-radius: 14px; padding: 18px; text-align: center; margin-top: 6px; }
+  .taxi-row .card-row-label { color: #ca3232; }
+  .taxi-row .card-row-label .icon { color: #ca3232; }
+  .taxi-row .card-row-value { color: #ca3232; }
+  .total-box { background: linear-gradient(135deg, #ca3232 0%, #ca3232 50%, #ca3232 100%); border-radius: 14px; padding: 18px; text-align: center; margin-top: 6px; }
   .total-box.paid { background: linear-gradient(135deg, #16a34a 0%, #22c55e 50%, #4ade80 100%); }
   .total-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: rgba(255,255,255,0.8); margin-bottom: 6px; }
   .total-amount { font-size: 36px; font-weight: 800; color: #fff; }
@@ -715,7 +715,7 @@ export default function AdminInvoices() {
   .total-paid-note { font-size: 15px; color: rgba(255,255,255,0.9); margin-top: 8px; font-weight: 800; letter-spacing: 2px; }
   .back-bar { max-width: 480px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 8px; position: sticky; top: 0; z-index: 100; background: #fff; }
   .back-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 20px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .back-btn.close { background: linear-gradient(135deg, #c2703a 0%, #e8956e 100%); color: #fff; }
+  .back-btn.close { background: linear-gradient(135deg, #ca3232 0%, #ca3232 100%); color: #fff; }
   .back-btn.print { background: #f0ece6; color: #5a5a5a; }
   .back-btn.share { background: #e8f4e8; color: #16a34a; }
   @media print {
@@ -877,7 +877,7 @@ function sharePdf(){
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #2d3748; background: #fff; padding: 0; margin: 0; }
   .page { max-width: 480px; margin: 0 auto; background: #fff; overflow: hidden; }
-  .header { background: linear-gradient(135deg, #c2703a 0%, #e8956e 50%, #f0b08a 100%); padding: 24px 28px 20px; color: #fff; }
+  .header { background: linear-gradient(135deg, #ca3232 0%, #ca3232 50%, #ca3232 100%); padding: 24px 28px 20px; color: #fff; }
   .header-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; opacity: 0.85; }
   .header-num { font-size: 24px; font-weight: 800; margin: 2px 0 4px; }
   .header-date { font-size: 13px; opacity: 0.85; }
@@ -894,7 +894,7 @@ function sharePdf(){
   .card-row:last-child { border-bottom: none; }
   .card-row-label { font-size: 13px; color: #5a5a5a; display: flex; align-items: center; gap: 8px; }
   .card-row-value { font-size: 14px; font-weight: 700; color: #1a202c; }
-  .total-box { background: linear-gradient(135deg, #c2703a 0%, #e8956e 50%, #f0b08a 100%); border-radius: 14px; padding: 18px; text-align: center; margin-top: 6px; }
+  .total-box { background: linear-gradient(135deg, #ca3232 0%, #ca3232 50%, #ca3232 100%); border-radius: 14px; padding: 18px; text-align: center; margin-top: 6px; }
   .total-box.paid { background: linear-gradient(135deg, #16a34a 0%, #22c55e 50%, #4ade80 100%); }
   .total-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: rgba(255,255,255,0.8); margin-bottom: 6px; }
   .total-amount { font-size: 36px; font-weight: 800; color: #fff; }
@@ -904,7 +904,7 @@ function sharePdf(){
   .summary-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
   .back-bar { max-width: 480px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 8px; position: sticky; top: 0; z-index: 100; background: #fff; }
   .back-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 20px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .back-btn.close { background: linear-gradient(135deg, #c2703a 0%, #e8956e 100%); color: #fff; }
+  .back-btn.close { background: linear-gradient(135deg, #ca3232 0%, #ca3232 100%); color: #fff; }
   .back-btn.print { background: #f0ece6; color: #5a5a5a; }
   .back-btn.share { background: #e8f4e8; color: #16a34a; }
   @media print {

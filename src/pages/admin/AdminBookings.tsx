@@ -106,7 +106,7 @@ for (let i = 0; i < 96; i++) {
 const statusConfig: Record<BookingStatus, { label: string; className: string }> = {
   pending: {
     label: "Pending",
-    className: "bg-orange-50 text-orange-700 border border-orange-200",
+    className: "bg-yellow-50 text-yellow-700 border border-yellow-200",
   },
   confirmed: {
     label: "Confirmed",
@@ -1007,7 +1007,7 @@ export default function AdminBookings() {
 
   const rowBorderColor = (status: string) => {
     switch (status) {
-      case "pending":   return "border-l-orange-400";
+      case "pending":   return "border-l-yellow-400";
       case "confirmed": return "border-l-green-500";
       case "completed": return "border-l-blue-400";
       case "cancelled": return "border-l-gray-300";
@@ -1039,8 +1039,8 @@ export default function AdminBookings() {
     {
       key: "upcomingPending", label: "Upcoming \u00b7 Pending", items: groupedBookings.upcomingPending,
       collapsible: true, isExpanded: sectionExpanded.upcomingPending,
-      bgColor: "bg-orange-50/70", textColor: "text-orange-700",
-      lineColor: "bg-orange-300", badgeColor: "bg-orange-500", chevronColor: "text-orange-500",
+      bgColor: "bg-yellow-50/70", textColor: "text-yellow-700",
+      lineColor: "bg-yellow-300", badgeColor: "bg-yellow-500", chevronColor: "text-yellow-500",
     },
     {
       key: "upcomingConfirmed", label: "Upcoming \u00b7 Confirmed", items: groupedBookings.upcomingConfirmed,
@@ -1051,8 +1051,8 @@ export default function AdminBookings() {
     {
       key: "pastPending", label: "Past \u00b7 Pending", items: groupedBookings.pastPending,
       collapsible: true, isExpanded: sectionExpanded.pastPending,
-      bgColor: "bg-orange-50/50", textColor: "text-orange-600",
-      lineColor: "bg-orange-200", badgeColor: "bg-orange-400", chevronColor: "text-orange-400",
+      bgColor: "bg-yellow-50/50", textColor: "text-yellow-600",
+      lineColor: "bg-yellow-200", badgeColor: "bg-yellow-400", chevronColor: "text-yellow-400",
     },
     {
       key: "pastConfirmed", label: "Past \u00b7 Confirmed", items: groupedBookings.pastConfirmed,
@@ -1420,7 +1420,7 @@ export default function AdminBookings() {
 
   const calStatusChip = (status: string) => {
     switch (status) {
-      case "pending":   return "border-l-2 border-orange-400 bg-orange-50 text-orange-800";
+      case "pending":   return "border-l-2 border-yellow-400 bg-yellow-50 text-yellow-800";
       case "confirmed": return "border-l-2 border-green-400 bg-green-50 text-green-800";
       case "completed": return "border-l-2 border-blue-400 bg-blue-50 text-blue-800";
       default:          return "border-l-2 border-gray-300 bg-gray-50 text-gray-500 opacity-60";
@@ -1429,7 +1429,7 @@ export default function AdminBookings() {
 
   const calStatusDot = (status: string) => {
     switch (status) {
-      case "pending":   return "bg-orange-400";
+      case "pending":   return "bg-yellow-400";
       case "confirmed": return "bg-green-500";
       case "completed": return "bg-blue-500";
       default:          return "bg-gray-400";
@@ -1711,7 +1711,7 @@ export default function AdminBookings() {
           {/* Legend */}
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             {[
-              { label: "Pending",   dot: "bg-orange-400" },
+              { label: "Pending",   dot: "bg-yellow-400" },
               { label: "Confirmed", dot: "bg-green-500" },
               { label: "Completed", dot: "bg-blue-500" },
               { label: "Cancelled", dot: "bg-gray-400" },
@@ -4254,7 +4254,7 @@ export default function AdminBookings() {
               ) : (
                 clientHistoryBookings.map((b) => {
                   const statusColors: Record<string, string> = {
-                    pending: "bg-orange-100 text-orange-700",
+                    pending: "bg-yellow-100 text-yellow-700",
                     confirmed: "bg-green-100 text-green-700",
                     completed: "bg-blue-100 text-blue-700",
                     cancelled: "bg-gray-100 text-gray-500",
@@ -4348,7 +4348,7 @@ export default function AdminBookings() {
             <button
               onClick={() => { setBulkForwardModal(true); setBulkForwardError(null); setBulkForwardNannyId(null); setBulkForwardSuccess(false); }}
               disabled={!!bulkLoading}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-500 text-white hover:bg-orange-700 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               <ArrowRightLeft className="w-3.5 h-3.5" />
               Forward

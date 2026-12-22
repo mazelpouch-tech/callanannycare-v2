@@ -18,7 +18,7 @@ export default defineConfig({
         name: 'Call a Nanny',
         short_name: 'Call a Nanny',
         description: 'Professional, trusted childcare services in Marrakech. Book a vetted nanny for your family.',
-        theme_color: '#f97316',
+        theme_color: '#ca3232',
         background_color: '#ffffff',
         display: 'standalone',
         scope: '/',

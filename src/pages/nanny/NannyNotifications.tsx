@@ -14,9 +14,9 @@ import { useLanguage } from "../../context/LanguageContext";
 const typeConfig = {
   new_booking: {
     icon: CalendarPlus,
-    color: "text-orange-500",
-    bg: "bg-orange-50",
-    border: "border-l-orange-400",
+    color: "text-yellow-500",
+    bg: "bg-yellow-50",
+    border: "border-l-yellow-400",
   },
   booking_confirmed: {
     icon: CheckCircle,
