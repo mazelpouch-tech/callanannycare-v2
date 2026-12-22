@@ -202,7 +202,7 @@ function emailWrapper(content: string): string {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
   <!-- Header -->
   <tr>
-    <td style="background:linear-gradient(135deg,#ca3232,#ec4899);padding:32px 40px;text-align:center;">
+    <td style="background:#ca3232;padding:32px 40px;text-align:center;">
       <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:700;font-family:Georgia,'Times New Roman',serif;letter-spacing:0.5px;">call a nanny</h1>
       <p style="margin:8px 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Professional Childcare Services · Marrakech</p>
     </td>
@@ -319,10 +319,10 @@ export async function sendConfirmationEmail(data: ConfirmationEmailData): Promis
     </div>
 
     <!-- Track Booking CTA -->
-    <div style="margin:28px 0;padding:20px;background:linear-gradient(135deg,#fdf3f3,#fdf2f8);border-radius:12px;text-align:center;border:1px solid #f6cfcf;">
+    <div style="margin:28px 0;padding:20px;background:#fdf3f3;border-radius:12px;text-align:center;border:1px solid #f6cfcf;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.trackBooking}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;line-height:1.5;">${s.trackBookingText}</p>
-      <a href="${baseUrl}/booking/${data.bookingId}" style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.trackBookingBtn}</a>
+      <a href="${baseUrl}/booking/${data.bookingId}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.trackBookingBtn}</a>
     </div>
 
     <!-- Extend Booking CTA -->
@@ -333,10 +333,10 @@ export async function sendConfirmationEmail(data: ConfirmationEmailData): Promis
     </div>
 
     <!-- Book Again CTA -->
-    <div style="margin:28px 0;padding:20px;background-color:#fdf2f8;border-radius:12px;text-align:center;">
+    <div style="margin:28px 0;padding:20px;background-color:#fdf3f3;border-radius:12px;text-align:center;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.rebookTitle}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;line-height:1.5;">${s.rebookText}</p>
-      <a href="${baseUrl}/rebook/${data.bookingId}" style="display:inline-block;background:linear-gradient(135deg,#ec4899,#ca3232);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(236,72,153,0.3);">${s.rebookBtn}</a>
+      <a href="${baseUrl}/rebook/${data.bookingId}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.rebookBtn}</a>
     </div>
 
     ${termsBlock(s, baseUrl)}
@@ -428,17 +428,17 @@ export async function sendMultiDayConfirmationEmail(data: MultiDayConfirmationEm
     </div>
 
     <!-- Track Booking CTA -->
-    <div style="margin:28px 0;padding:20px;background:linear-gradient(135deg,#fdf3f3,#fdf2f8);border-radius:12px;text-align:center;border:1px solid #f6cfcf;">
+    <div style="margin:28px 0;padding:20px;background:#fdf3f3;border-radius:12px;text-align:center;border:1px solid #f6cfcf;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.trackBooking}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;line-height:1.5;">${s.trackBookingText}</p>
-      <a href="${baseUrl}/booking/${data.bookingIds[0]}" style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.trackBookingBtn}</a>
+      <a href="${baseUrl}/booking/${data.bookingIds[0]}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.trackBookingBtn}</a>
     </div>
 
     <!-- Book Again CTA -->
-    <div style="margin:28px 0;padding:20px;background-color:#fdf2f8;border-radius:12px;text-align:center;">
+    <div style="margin:28px 0;padding:20px;background-color:#fdf3f3;border-radius:12px;text-align:center;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.rebookTitle}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;line-height:1.5;">${s.rebookText}</p>
-      <a href="${baseUrl}/rebook/${data.bookingIds[0]}" style="display:inline-block;background:linear-gradient(135deg,#ec4899,#ca3232);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(236,72,153,0.3);">${s.rebookBtn}</a>
+      <a href="${baseUrl}/rebook/${data.bookingIds[0]}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.rebookBtn}</a>
     </div>
 
     ${termsBlock(s, baseUrl)}
@@ -487,7 +487,7 @@ export async function sendInviteEmail(data: InviteEmailData): Promise<boolean> {
 
     <!-- CTA Button -->
     <div style="text-align:center;margin:32px 0;">
-      <a href="${data.inviteLink}" style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:50px;box-shadow:0 4px 14px rgba(202,50,50,0.3);">Complete Your Registration</a>
+      <a href="${data.inviteLink}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:50px;box-shadow:0 4px 14px rgba(202,50,50,0.3);">Complete Your Registration</a>
     </div>
 
     <p style="margin:0 0 4px;color:#999;font-size:13px;text-align:center;">Or copy and paste this link into your browser:</p>
@@ -564,7 +564,7 @@ export async function sendNannyAssignmentEmail(data: NannyAssignmentEmailData): 
 
     <!-- CTA Button -->
     <div style="text-align:center;margin:32px 0;">
-      <a href="${baseUrl}/nanny" style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:50px;box-shadow:0 4px 14px rgba(202,50,50,0.3);">View in Nanny Portal</a>
+      <a href="${baseUrl}/nanny" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:50px;box-shadow:0 4px 14px rgba(202,50,50,0.3);">View in Nanny Portal</a>
     </div>
 
     <div style="margin:28px 0;padding:20px;background-color:#fdf3f3;border-radius:12px;border-left:4px solid #ca3232;">
@@ -682,7 +682,7 @@ export async function sendAdminInviteEmail(data: AdminInviteEmailData): Promise<
 
     <!-- CTA Button -->
     <div style="text-align:center;margin:32px 0;">
-      <a href="${data.registrationLink}" style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:50px;box-shadow:0 4px 14px rgba(202,50,50,0.3);">Set Your Password</a>
+      <a href="${data.registrationLink}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:50px;box-shadow:0 4px 14px rgba(202,50,50,0.3);">Set Your Password</a>
     </div>
 
     <p style="margin:0 0 4px;color:#999;font-size:13px;text-align:center;">Or copy and paste this link into your browser:</p>
@@ -795,7 +795,7 @@ export async function sendInvoiceEmail(data: InvoiceEmailData): Promise<void> {
   const content = `
     <!-- Invoice Badge -->
     <div style="text-align:center;margin-bottom:24px;">
-      <span style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#fff;font-size:13px;font-weight:700;letter-spacing:2px;padding:6px 20px;border-radius:20px;">${s.invoice}</span>
+      <span style="display:inline-block;background:#ca3232;color:#fff;font-size:13px;font-weight:700;letter-spacing:2px;padding:6px 20px;border-radius:20px;">${s.invoice}</span>
     </div>
 
     <!-- From / To Section -->
@@ -849,10 +849,10 @@ export async function sendInvoiceEmail(data: InvoiceEmailData): Promise<void> {
     </div>
 
     <!-- Book Again CTA -->
-    <div style="margin:24px 0;padding:20px;background-color:#fdf2f8;border-radius:12px;text-align:center;">
+    <div style="margin:24px 0;padding:20px;background-color:#fdf3f3;border-radius:12px;text-align:center;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.rebookTitle}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;line-height:1.5;">${s.rebookText}</p>
-      <a href="${baseUrl}/rebook/${data.bookingId}" style="display:inline-block;background:linear-gradient(135deg,#ec4899,#ca3232);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(236,72,153,0.3);">${s.rebookBtn}</a>
+      <a href="${baseUrl}/rebook/${data.bookingId}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.rebookBtn}</a>
     </div>
 
     <p style="margin:0 0 4px;color:#999;font-size:12px;text-align:center;font-style:italic;">${s.issuedBy}: Call a Nanny · Elam Childcare SARL · RC Marrakech 179297</p>
@@ -914,10 +914,10 @@ export async function sendParentReminderEmail(data: ParentReminderEmailData): Pr
     </table>
 
     <!-- Track Booking CTA -->
-    <div style="margin:28px 0;padding:20px;background:linear-gradient(135deg,#fdf3f3,#fdf2f8);border-radius:12px;text-align:center;border:1px solid #f6cfcf;">
+    <div style="margin:28px 0;padding:20px;background:#fdf3f3;border-radius:12px;text-align:center;border:1px solid #f6cfcf;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.trackBooking}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;line-height:1.5;">${s.trackBookingText}</p>
-      <a href="${baseUrl}/booking/${data.bookingId}" style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.trackBookingBtn}</a>
+      <a href="${baseUrl}/booking/${data.bookingId}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.trackBookingBtn}</a>
     </div>
 
     <!-- Extend Booking CTA -->
@@ -995,7 +995,7 @@ export async function sendNannyConfirmedEmail(data: NannyConfirmedEmailData): Pr
 
   const nannyPhoto = data.nannyImage
     ? `<img src="${data.nannyImage}" alt="${data.nannyName}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #f6cfcf;display:block;margin:0 auto 12px;" />`
-    : `<div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#ca3232,#ec4899);display:block;margin:0 auto 12px;text-align:center;line-height:80px;"><span style="color:#fff;font-size:28px;font-weight:700;">${data.nannyName.charAt(0)}</span></div>`;
+    : `<div style="width:80px;height:80px;border-radius:50%;background:#ca3232;display:block;margin:0 auto 12px;text-align:center;line-height:80px;"><span style="color:#fff;font-size:28px;font-weight:700;">${data.nannyName.charAt(0)}</span></div>`;
 
   const starsCount = Math.min(Math.round(data.nannyRating), 5);
   const starsHtml = Array(starsCount).fill('&#11088;').join('');
@@ -1015,7 +1015,7 @@ export async function sendNannyConfirmedEmail(data: NannyConfirmedEmailData): Pr
     <!-- Nanny Profile Card -->
     ${sectionTitle(s.nannyProfileLabel)}
     <div style="border:1px solid #f6cfcf;border-radius:16px;overflow:hidden;margin-bottom:24px;">
-      <div style="background:linear-gradient(135deg,#fdf3f3,#fdf2f8);padding:24px;text-align:center;">
+      <div style="background:#fdf3f3;padding:24px;text-align:center;">
         ${nannyPhoto}
         <p style="margin:0;font-size:20px;font-weight:700;color:#1a1a1a;">${data.nannyName}</p>
         <p style="margin:4px 0 8px;color:#ca3232;font-size:14px;">${starsHtml} ${data.nannyRating.toFixed(1)}</p>
@@ -1048,10 +1048,10 @@ export async function sendNannyConfirmedEmail(data: NannyConfirmedEmailData): Pr
     </table>
 
     <!-- Track CTA -->
-    <div style="margin:28px 0;padding:20px;background:linear-gradient(135deg,#fdf3f3,#fdf2f8);border-radius:12px;text-align:center;border:1px solid #f6cfcf;">
+    <div style="margin:28px 0;padding:20px;background:#fdf3f3;border-radius:12px;text-align:center;border:1px solid #f6cfcf;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.trackBooking}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;">${s.trackBookingText}</p>
-      <a href="${baseUrl}/booking/${data.bookingId}" style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.trackBookingBtn}</a>
+      <a href="${baseUrl}/booking/${data.bookingId}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.trackBookingBtn}</a>
     </div>
 
     <!-- Extend + Rebook CTAs -->
@@ -1061,10 +1061,10 @@ export async function sendNannyConfirmedEmail(data: NannyConfirmedEmailData): Pr
       <a href="${baseUrl}/extend/${data.bookingId}" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(59,130,246,0.3);">${s.extendBookingBtn}</a>
     </div>
 
-    <div style="margin:28px 0;padding:20px;background-color:#fdf2f8;border-radius:12px;text-align:center;">
+    <div style="margin:28px 0;padding:20px;background-color:#fdf3f3;border-radius:12px;text-align:center;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.rebookTitle}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;line-height:1.5;">${s.rebookText}</p>
-      <a href="${baseUrl}/rebook/${data.bookingId}" style="display:inline-block;background:linear-gradient(135deg,#ec4899,#ca3232);color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(236,72,153,0.3);">${s.rebookBtn}</a>
+      <a href="${baseUrl}/rebook/${data.bookingId}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;box-shadow:0 2px 8px rgba(202,50,50,0.3);">${s.rebookBtn}</a>
     </div>
 
     <p style="margin:0;color:#999;font-size:13px;text-align:center;">${s.contactUs} <a href="mailto:info@callanannycare.com" style="color:#ca3232;">info@callanannycare.com</a></p>
@@ -1154,10 +1154,10 @@ export async function sendCancellationEmail(data: CancellationEmailData): Promis
     </div>
 
     <!-- Rebook CTA -->
-    <div style="margin:24px 0;padding:20px;background:#fdf2f8;border-radius:12px;text-align:center;">
+    <div style="margin:24px 0;padding:20px;background:#fdf3f3;border-radius:12px;text-align:center;">
       <h3 style="margin:0 0 6px;color:#1a1a1a;font-size:15px;font-weight:600;">${s.rebookTitle}</h3>
       <p style="margin:0 0 16px;color:#666;font-size:13px;">${s.rebookText}</p>
-      <a href="${baseUrl}/rebook/${data.bookingId}" style="display:inline-block;background:linear-gradient(135deg,#ec4899,#ca3232);color:#fff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;">${s.rebookBtn}</a>
+      <a href="${baseUrl}/rebook/${data.bookingId}" style="display:inline-block;background:#ca3232;color:#fff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:50px;">${s.rebookBtn}</a>
     </div>
 
     <p style="margin:0;color:#999;font-size:13px;text-align:center;">${s.contactUs} <a href="mailto:info@callanannycare.com" style="color:#ca3232;">info@callanannycare.com</a></p>
@@ -1229,7 +1229,7 @@ export async function sendReviewRequestEmail(data: ReviewRequestEmailData): Prom
     <!-- CTA Button -->
     <div style="text-align:center;margin:32px 0;">
       <p style="margin:0 0 16px;color:#666;font-size:14px;">${onlyMinute}</p>
-      <a href="${data.reviewUrl}" style="display:inline-block;background:linear-gradient(135deg,#ca3232,#ec4899);color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 36px;border-radius:50px;box-shadow:0 4px 14px rgba(202,50,50,0.3);">⭐ ${ctaText}</a>
+      <a href="${data.reviewUrl}" style="display:inline-block;background:#ca3232;color:#ffffff;font-size:16px;font-weight:600;text-decoration:none;padding:14px 36px;border-radius:50px;box-shadow:0 4px 14px rgba(202,50,50,0.3);">⭐ ${ctaText}</a>
     </div>
 
     <div style="margin:24px 0;padding:16px;background-color:#fdf3f3;border-radius:12px;text-align:center;border:1px solid #f6cfcf;">

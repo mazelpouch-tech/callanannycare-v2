@@ -104,9 +104,9 @@ export default function PrivacyPolicy() {
   const s = T[locale];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white">
       {/* Header */}
-      <div className="bg-gradient-to-r from-orange-500 to-pink-500 px-4 py-6 text-center text-white relative">
+      <div className="bg-orange-500 px-4 py-6 text-center text-white relative">
         <h1 className="text-2xl font-bold font-serif tracking-tight">call a nanny</h1>
         <p className="text-white/80 text-xs mt-1">Professional Childcare · Marrakech</p>
         <button

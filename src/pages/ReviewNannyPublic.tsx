@@ -92,7 +92,7 @@ export default function ReviewNannyPublic() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
       </div>
     );
@@ -100,7 +100,7 @@ export default function ReviewNannyPublic() {
 
   if (error || !nanny) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
           <p className="text-gray-600">{error || "Not found"}</p>
         </div>
@@ -122,11 +122,11 @@ export default function ReviewNannyPublic() {
     : nannyRating;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white">
       <div className="max-w-lg mx-auto px-4 py-8">
         {/* Nanny Header */}
         <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="bg-gradient-to-r from-orange-500 to-pink-500 px-6 py-8 text-center text-white">
+          <div className="bg-orange-500 px-6 py-8 text-center text-white">
             {image ? (
               <img src={image} alt={name} className="w-24 h-24 rounded-full object-cover border-4 border-white/30 mx-auto mb-3" />
             ) : (
@@ -278,7 +278,7 @@ export default function ReviewNannyPublic() {
                 <button
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-700 hover:to-pink-600 shadow-md hover:shadow-lg"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-orange-500 hover:bg-orange-700 shadow-md hover:shadow-lg"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   {submitting ? "Submitting..." : "Submit Review"}

@@ -86,7 +86,7 @@ export default function ReviewNanny() {
   // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
       </div>
     );
@@ -95,7 +95,7 @@ export default function ReviewNanny() {
   // Error state
   if (error && !booking) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
           <AlertTriangle className="w-12 h-12 text-orange-500 mx-auto mb-4" />
           <h1 className="text-xl font-bold text-gray-900 mb-2">Oops!</h1>
@@ -108,7 +108,7 @@ export default function ReviewNanny() {
   // Already reviewed
   if (existingReview) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
           <CheckCircle className="w-14 h-14 text-green-500 mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Already Reviewed!</h1>
@@ -132,7 +132,7 @@ export default function ReviewNanny() {
   // Successfully submitted
   if (submitted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="w-9 h-9 text-green-600" />
@@ -158,10 +158,10 @@ export default function ReviewNanny() {
   const ratingLabels = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-lg max-w-md w-full overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-orange-500 to-pink-500 px-6 py-8 text-center text-white">
+        <div className="bg-orange-500 px-6 py-8 text-center text-white">
           <h1 className="text-xl font-bold font-serif mb-1">Rate Your Experience</h1>
           <p className="text-white/90 text-sm">Your feedback helps us improve!</p>
         </div>
@@ -173,7 +173,7 @@ export default function ReviewNanny() {
               {booking.nannyImage ? (
                 <img src={booking.nannyImage} alt={booking.nannyName} className="w-14 h-14 rounded-full object-cover border-2 border-orange-200" />
               ) : (
-                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-orange-400 to-pink-400 flex items-center justify-center text-white text-xl font-bold">
+                <div className="w-14 h-14 rounded-full bg-orange-500 flex items-center justify-center text-white text-xl font-bold">
                   {booking.nannyName?.charAt(0)}
                 </div>
               )}
@@ -237,7 +237,7 @@ export default function ReviewNanny() {
           <button
             onClick={handleSubmit}
             disabled={rating === 0 || submitting}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-700 hover:to-pink-600 shadow-md hover:shadow-lg"
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-white font-semibold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-orange-500 hover:bg-orange-700 shadow-md hover:shadow-lg"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />

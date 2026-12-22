@@ -209,7 +209,7 @@ export default function ExtendBooking() {
   // ─── Loading state ───
   if (loadingBooking) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="w-8 h-8 animate-spin text-orange-500 mx-auto mb-3" />
           <p className="text-gray-500 text-sm">{s.loading}</p>
@@ -221,7 +221,7 @@ export default function ExtendBooking() {
   // ─── Not found ───
   if (loadError || !booking) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-lg border border-gray-100 max-w-md w-full p-8 text-center">
           <AlertCircle className="w-14 h-14 text-red-400 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-gray-900 mb-2">{s.bookingNotFound}</h2>
@@ -241,7 +241,7 @@ export default function ExtendBooking() {
   // ─── Cannot extend (completed / cancelled) ───
   if (!canExtend) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-lg border border-gray-100 max-w-md w-full p-8 text-center">
           <AlertCircle className="w-14 h-14 text-amber-400 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-gray-900 mb-2">{s.cannotExtend}</h2>
@@ -259,9 +259,9 @@ export default function ExtendBooking() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-pink-50 to-white">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white">
       {/* Header */}
-      <div className="bg-gradient-to-r from-orange-500 to-pink-500 px-4 py-6 text-center text-white">
+      <div className="bg-orange-500 px-4 py-6 text-center text-white">
         <h1 className="text-2xl font-bold font-serif tracking-tight">call a nanny</h1>
         <p className="text-white/80 text-xs mt-1">Professional Childcare · Marrakech</p>
         {/* Language toggle */}
@@ -334,7 +334,7 @@ export default function ExtendBooking() {
               <button
                 onClick={handleVerify}
                 disabled={!email.trim() || verifying}
-                className="w-full py-3 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-2"
+                className="w-full py-3 bg-orange-500 text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-2"
               >
                 {verifying ? (
                   <>
@@ -449,7 +449,7 @@ export default function ExtendBooking() {
               <button
                 onClick={handleExtend}
                 disabled={!extension || extending}
-                className="flex-1 py-3 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-2"
+                className="flex-1 py-3 bg-orange-500 text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-2"
               >
                 {extending ? (
                   <>
@@ -493,7 +493,7 @@ export default function ExtendBooking() {
 
             <Link
               to="/"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl text-sm font-bold hover:opacity-90 transition-opacity"
             >
               <ArrowLeft className="w-4 h-4" />
               {s.backToHome}
