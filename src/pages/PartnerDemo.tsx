@@ -18,6 +18,7 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
+import { HERO_PHOTOS } from "../data/heroPhotos";
 
 // ─── Copy (bilingual) ────────────────────────────────────────────────────────
 
@@ -411,11 +412,18 @@ export default function PartnerDemo() {
             {/* Real hero photo */}
             <div className="relative">
               <div className="rounded-2xl overflow-hidden shadow-2xl">
-                <img
-                  src="/hero-poolside.jpg"
-                  alt="Professional childcare in Marrakech"
-                  className="w-full h-[360px] object-cover"
-                />
+                <div className="grid grid-cols-2 grid-rows-2 gap-1 h-[440px] sm:h-[480px] bg-[#2b1f17]">
+                  {HERO_PHOTOS.map((photo, i) => (
+                    <div key={photo.src} className="relative min-w-0 min-h-0 overflow-hidden">
+                      <img
+                        src={photo.src}
+                        alt={photo.alt}
+                        className="hero-pan absolute inset-0 w-full h-full object-cover"
+                        style={{ objectPosition: photo.position, animationDelay: `${i * -4}s` }}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
               {/* Floating cards */}
               <div className="absolute -bottom-4 -left-4 bg-white rounded-2xl shadow-lg p-3 border border-[#e8dfd6] flex items-center gap-2.5">
