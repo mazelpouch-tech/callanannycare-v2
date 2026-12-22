@@ -86,3 +86,17 @@ h1, h2, h3, h4, h5, h6 {
 .shadow-soft {
   box-shadow: 0 2px 12px -2px hsl(20 20% 15% / 0.08);
 }
+
+/* Slow camera-style drift on the home hero photos */
+@keyframes hero-pan {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+.hero-pan {
+  animation: hero-pan 16s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-pan { animation: none; }
+}

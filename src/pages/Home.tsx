@@ -21,6 +21,13 @@ import type { Nanny } from "../types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "";
 
+const HERO_PHOTOS = [
+  { src: "/hero-playground.jpg", alt: "A nanny guiding a toddler on a scooter at a playground", position: "30% 80%" },
+  { src: "/hero-camels.jpg", alt: "A nanny helping a child feed camels in Marrakech", position: "55% 50%" },
+  { src: "/hero-garden.jpg", alt: "A nanny holding a toddler in a sunny garden", position: "58% 65%" },
+  { src: "/hero-playtime.jpg", alt: "Toys, a book and a drawing tablet reading Call a Nanny", position: "32% 75%" },
+];
+
 export default function Home() {
   const { nannies } = useData();
   const { t } = useLanguage();
@@ -105,14 +112,24 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== Hero Photo ===== */}
-      <section>
-        <div className="w-full h-[50vh] sm:h-[60vh] lg:h-[70vh] overflow-hidden">
-          <img
-            src="/hero-poolside.jpg"
-            alt="A Call a Nanny nanny playing with a child beside a Marrakech hotel pool"
-            className="w-full h-full object-cover object-top md:object-[50%_62%]"
-          />
+      {/* ===== Hero Photos: four cinematic panels (2x2 on phones) ===== */}
+      <section className="bg-foreground">
+        <div className="grid grid-cols-2 gap-1 h-[72vh] md:flex md:h-[70vh] overflow-hidden">
+          {HERO_PHOTOS.map((photo, i) => (
+            <div
+              key={photo.src}
+              className="relative min-w-0 min-h-0 overflow-hidden md:flex-1 md:hover:flex-[1.5] md:transition-[flex-grow] md:duration-700 md:ease-out motion-reduce:transition-none"
+            >
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                fetchPriority="high"
+                className="hero-pan absolute inset-0 w-full h-full object-cover"
+                style={{ objectPosition: photo.position, animationDelay: `${i * -4}s` }}
+              />
+              <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/30 via-transparent to-black/10" />
+            </div>
+          ))}
         </div>
       </section>
 
