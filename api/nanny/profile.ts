@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
+import { hashSecret, isValidPin, verifySecret } from '../_passwords.js';
 import { getSession, canActAsNanny, deny, revokeSessions } from '../_auth.js';
 import type { DbNanny, DbNotification } from '@/types';
 
@@ -214,13 +215,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // Handle PIN change
       if (changePin) {
         if (!currentPin || !newPin) return res.status(400).json({ error: 'Current and new PIN required' });
-        if (newPin.length < 4 || newPin.length > 6) return res.status(400).json({ error: 'PIN must be 4-6 digits' });
+        if (!isValidPin(newPin)) return res.status(400).json({ error: 'PIN must be 4-6 digits' });
 
         const nanny = await sql`SELECT pin FROM nannies WHERE id = ${nannyId}` as DbNanny[];
         if (nanny.length === 0) return res.status(404).json({ error: 'Nanny not found' });
-        if (nanny[0].pin !== currentPin) return res.status(403).json({ error: 'Current PIN is incorrect' });
+        if (!(await verifySecret(currentPin, nanny[0].pin))) return res.status(403).json({ error: 'Current PIN is incorrect' });
 
-        await sql`UPDATE nannies SET pin = ${newPin}, updated_at = NOW() WHERE id = ${nannyId}`;
+        await sql`UPDATE nannies SET pin = ${await hashSecret(newPin)}, updated_at = NOW() WHERE id = ${nannyId}`;
         await revokeSessions(sql, { nannyId: Number(nannyId) }, session.tokenHash);
 
         return res.status(200).json({ success: true, message: 'PIN updated' });

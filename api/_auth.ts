@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
 import { getDb } from './_db.js';
+import { hashStoredSecrets } from './_passwords.js';
 
 /**
  * Server-side sessions and access checks.
@@ -22,7 +23,7 @@ const sha256 = (value: string) => crypto.createHash('sha256').update(value).dige
 
 let tablesReady: Promise<void> | null = null;
 
-/** Create the auth tables if needed (once per warm function instance). */
+/** Create the auth tables and hash any plain-text passwords or PINs, if needed (once per warm function instance). */
 export function ensureAuthTables(sql: Sql): Promise<void> {
   if (!tablesReady) {
     tablesReady = (async () => {
@@ -42,6 +43,7 @@ export function ensureAuthTables(sql: Sql): Promise<void> {
           resets_at TIMESTAMPTZ NOT NULL
         )
       `;
+      await hashStoredSecrets(sql);
     })().catch((err) => { tablesReady = null; throw err; });
   }
   return tablesReady;
@@ -210,8 +212,8 @@ export const publicNanny = <T extends object>(n: T) => pick(n, [
   'experience', 'available', 'status',
 ]);
 
-/** Staff see everything on a nanny except the invite token. */
-export const staffNanny = <T extends object>(n: T) => omit(n, ['invite_token']);
+/** Staff see everything on a nanny except the invite token and PIN, only whether a PIN is set. */
+export const staffNanny = <T extends { pin?: string | null }>(n: T) => ({ ...omit(n, ['invite_token', 'pin']), has_pin: !!n.pin });
 
 /** The review token is a credential for the parent's review link, never needed in a portal. */
 export const staffBooking = <T extends object>(b: T) => omit(b, ['review_token']);

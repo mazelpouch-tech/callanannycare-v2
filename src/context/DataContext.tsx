@@ -283,8 +283,9 @@ export function DataProvider({ children }: DataProviderProps) {
       return normalized;
     } catch {
       // Fallback to local
+      const { pin: _pin, ...visible } = nanny;
       const newNanny = {
-        ...nanny,
+        ...visible,
         id: nannies.length > 0 ? Math.max(...nannies.map((n) => n.id)) + 1 : 1,
       } as Nanny;
       setNannies((prev) => {
@@ -305,8 +306,10 @@ export function DataProvider({ children }: DataProviderProps) {
     } catch {
       console.warn("API update failed, updating locally");
     }
+    const { pin, ...visible } = updates; // never keep a PIN in the browser
+    const local = pin ? { ...visible, has_pin: true } : visible;
     setNannies((prev) => {
-      const updated = prev.map((n) => (n.id === id ? { ...n, ...updates } : n));
+      const updated = prev.map((n) => (n.id === id ? { ...n, ...local } : n));
       saveToStorage(STORAGE_KEYS.nannies, updated);
       return updated;
     });
@@ -1090,7 +1093,6 @@ export function DataProvider({ children }: DataProviderProps) {
           image: "",
           experience: "",
           available: false,
-          pin: "",
         };
         setNannies((prev) => {
           const updated = [...prev, newNanny];

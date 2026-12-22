@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
+import { hashSecret, isValidPin } from '../_passwords.js';
 import { getSession, isStaff, deny, publicNanny, staffNanny, revokeSessions } from '../_auth.js';
 import type { DbNanny, NannyStatus } from '@/types';
 
@@ -94,7 +95,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       // ────────────────────────────────────────────────────────────
 
-      const before = await sql`SELECT pin FROM nannies WHERE id = ${id}` as { pin: string }[];
+      // An empty PIN means "leave it as it is"
+      if (pin && !isValidPin(pin)) return res.status(400).json({ error: 'PIN must be 4-6 digits' });
+      const pinHash = pin ? await hashSecret(pin) : null;
       const result = await sql`
         UPDATE nannies SET
           name = COALESCE(${name}, name),
@@ -108,7 +111,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           experience = COALESCE(${experience}, experience),
           available = COALESCE(${available}, available),
           email = COALESCE(${email}, email),
-          pin = COALESCE(${pin}, pin),
+          pin = COALESCE(${pinHash}, pin),
           status = COALESCE(${status}, status),
           phone = COALESCE(${phone}, phone),
           updated_at = NOW()
@@ -117,7 +120,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ` as DbNanny[];
       if (result.length === 0) return res.status(404).json({ error: 'Nanny not found' });
       // A new PIN or a blocked account signs the nanny out everywhere
-      if ((pin !== undefined && pin !== before[0]?.pin) || status === 'blocked') {
+      if (pinHash || status === 'blocked') {
         await revokeSessions(sql, { nannyId: Number(id) });
       }
       return res.status(200).json(staffNanny(result[0]));

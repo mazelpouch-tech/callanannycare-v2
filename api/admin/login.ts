@@ -6,6 +6,7 @@ import {
   createSession, destroySession, getSession, revokeSessions, canManageUsers, deny, siteBase,
   throttleKeys, isThrottled, recordAttempt, clearAttempts, THROTTLED,
 } from '../_auth.js';
+import { hashSecret, verifySecret } from '../_passwords.js';
 import { sendAdminInviteEmail, sendAdminPasswordResetEmail } from '../_emailTemplates.js';
 import seedHandler from '../_seed.js';
 
@@ -70,7 +71,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ` as DbAdminUser[];
 
         const admin = result[0];
-        if (!admin || admin.password !== password) {
+        if (!(await verifySecret(password, admin?.password)) || !admin) {
           await recordAttempt(sql, limits);
           return res.status(401).json({ error: 'Invalid credentials' });
         }
@@ -166,7 +167,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         const created = await sql`
           INSERT INTO admin_users (name, email, password, role, partner_slug, is_active, reset_token, reset_token_expires)
-          VALUES (${name}, ${email}, ${tempPassword}, ${inviteRole}, ${inviteRole === 'partner' ? (partnerSlug || '') : ''}, false, ${registrationToken}, ${tokenExpires.toISOString()})
+          VALUES (${name}, ${email}, ${await hashSecret(tempPassword)}, ${inviteRole}, ${inviteRole === 'partner' ? (partnerSlug || '') : ''}, false, ${registrationToken}, ${tokenExpires.toISOString()})
           RETURNING id, name, email, role, partner_slug, is_active, created_at
         ` as DbAdminUser[];
 
@@ -215,12 +216,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return res.status(404).json({ error: 'Admin not found' });
         }
 
-        if (admin[0].password !== currentPassword) {
+        if (!(await verifySecret(currentPassword, admin[0].password))) {
           return res.status(400).json({ error: 'Current password is incorrect' });
         }
 
         await sql`
-          UPDATE admin_users SET password = ${newPassword}, updated_at = NOW()
+          UPDATE admin_users SET password = ${await hashSecret(newPassword)}, updated_at = NOW()
           WHERE id = ${adminId}
         `;
         await revokeSessions(sql, { adminId: Number(adminId) }, session.tokenHash);
@@ -304,7 +305,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         await sql`
           UPDATE admin_users SET
-            password = ${newPassword},
+            password = ${await hashSecret(newPassword)},
             reset_token = NULL,
             reset_token_expires = NULL,
             updated_at = NOW()
@@ -343,7 +344,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         // Set password, activate account, clear token
         await sql`
           UPDATE admin_users SET
-            password = ${newPassword},
+            password = ${await hashSecret(newPassword)},
             is_active = true,
             reset_token = NULL,
             reset_token_expires = NULL,

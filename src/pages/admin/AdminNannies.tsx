@@ -971,7 +971,7 @@ export default function AdminNannies() {
         : nanny.specialties || "",
       image: nanny.image || "",
       email: nanny.email || "",
-      pin: nanny.pin || "",
+      pin: "",
       phone: nanny.phone || "",
       available: nanny.available ?? true,
     });
@@ -1425,8 +1425,8 @@ export default function AdminNannies() {
                             <p className="text-xs mt-0.5">
                               {nanny.status === "invited" ? (
                                 <span className="text-amber-500 italic">PIN: Pending</span>
-                              ) : nanny.pin ? (
-                                <span className="font-mono text-primary/70">PIN: {nanny.pin}</span>
+                              ) : nanny.has_pin ? (
+                                <span className="text-primary/70">PIN set</span>
                               ) : (
                                 <span className="text-muted-foreground/50 italic">No PIN</span>
                               )}
@@ -1618,8 +1618,8 @@ export default function AdminNannies() {
                       <p className="text-xs mt-1">
                         {nanny.status === "invited" ? (
                           <span className="text-amber-500 italic">PIN: Pending</span>
-                        ) : nanny.pin ? (
-                          <span className="font-mono text-primary/70">PIN: {nanny.pin}</span>
+                        ) : nanny.has_pin ? (
+                          <span className="text-primary/70">PIN set</span>
                         ) : (
                           <span className="text-muted-foreground/50 italic">No PIN</span>
                         )}
@@ -2041,11 +2041,18 @@ export default function AdminNannies() {
                         type="text"
                         inputMode="numeric"
                         maxLength={6}
+                        pattern="[0-9]{4,6}"
+                        title="4 to 6 digits"
                         value={form.pin}
                         onChange={(e) => handleFormChange("pin", e.target.value.replace(/\D/g, ""))}
-                        placeholder="123456"
+                        placeholder={editingNanny?.has_pin ? "Unchanged" : "123456"}
                         className="w-full px-4 py-2.5 bg-background border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all tracking-widest font-mono"
                       />
+                      {editingNanny?.has_pin && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          PINs can't be viewed. Enter a new one to replace it.
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}

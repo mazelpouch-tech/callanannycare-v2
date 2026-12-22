@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from './_db.js';
+import { hashSecret, isValidPin } from './_passwords.js';
 import { getSession, isStaff, deny, publicNanny, staffNanny } from './_auth.js';
 import type { DbNanny, DbAdminUser } from '@/types';
 import { sendRateUpdateNotificationEmail, sendNannyDeletionNotificationEmail } from './_emailTemplates.js';
@@ -150,9 +151,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const { name, location, rating, bio, specialties, languages, rate, image, experience, available, email, pin, phone } = req.body as CreateNannyBody;
+      if (pin && !isValidPin(pin)) return res.status(400).json({ error: 'PIN must be 4-6 digits' });
       const result = await sql`
         INSERT INTO nannies (name, location, rating, bio, specialties, languages, rate, image, experience, available, email, pin, phone)
-        VALUES (${name}, ${location}, ${rating || 4.8}, ${bio}, ${JSON.stringify(specialties || [])}, ${JSON.stringify(languages || [])}, ${rate || 10}, ${image || ''}, ${experience || '1 year'}, ${available !== false}, ${email || null}, ${pin || ''}, ${phone || ''})
+        VALUES (${name}, ${location}, ${rating || 4.8}, ${bio}, ${JSON.stringify(specialties || [])}, ${JSON.stringify(languages || [])}, ${rate || 10}, ${image || ''}, ${experience || '1 year'}, ${available !== false}, ${email || null}, ${pin ? await hashSecret(pin) : ''}, ${phone || ''})
         RETURNING *
       ` as DbNanny[];
       return res.status(201).json(staffNanny(result[0]));

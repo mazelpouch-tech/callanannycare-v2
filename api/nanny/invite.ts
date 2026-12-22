@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
+import { hashSecret, isValidPin } from '../_passwords.js';
 import crypto from 'crypto';
-import { getSession, isStaff, deny, siteBase } from '../_auth.js';
+import { ensureAuthTables, getSession, isStaff, deny, siteBase } from '../_auth.js';
 import type { DbNanny } from '@/types';
 import { sendInviteEmail } from '../_emailTemplates.js';
 
@@ -166,7 +167,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!token) {
         return res.status(400).json({ error: 'Invitation token is required' });
       }
-      if (!pin || pin.length < 4 || pin.length > 6 || !/^\d+$/.test(pin)) {
+      if (!isValidPin(pin)) {
         return res.status(400).json({ error: 'PIN must be 4-6 digits' });
       }
 
@@ -185,9 +186,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'This invitation has expired. Please contact the admin for a new one.' });
       }
 
+      await ensureAuthTables(sql); // the PIN column must be wide enough for a hash
       const updated = await sql`
         UPDATE nannies SET
-          pin = ${pin},
+          pin = ${await hashSecret(pin)},
           name = COALESCE(${name || null}, name),
           age = COALESCE(${age || null}, age),
           phone = COALESCE(${phone || null}, phone),

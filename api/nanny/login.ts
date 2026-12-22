@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors } from '../_db.js';
 import { createSession, throttleKeys, isThrottled, recordAttempt, clearAttempts, THROTTLED } from '../_auth.js';
+import { verifySecret } from '../_passwords.js';
 import type { DbNanny, DbAdminUser } from '@/types';
 
 interface NannyLoginBody {
@@ -23,17 +24,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const limits = throttleKeys(req, 'nanny-login', String(email));
     if (await isThrottled(sql, limits)) return res.status(429).json(THROTTLED);
 
-    const result = await sql`
-      SELECT id, name, email, image, location, rating, experience, bio, specialties, languages, rate, available, status
-      FROM nannies WHERE LOWER(email) = LOWER(${email}) AND pin = ${pin}
+    const candidates = await sql`
+      SELECT id, name, email, pin, image, location, rating, experience, status
+      FROM nannies WHERE LOWER(email) = LOWER(${email})
     ` as DbNanny[];
 
-    if (result.length === 0) {
+    // Emails are not unique in the table, so the PIN decides between profiles sharing one
+    const matches = await Promise.all((candidates.length ? candidates : [null]).map((n) => verifySecret(pin, n?.pin)));
+    const nanny = candidates[matches.indexOf(true)];
+
+    if (!nanny) {
       await recordAttempt(sql, limits);
       return res.status(401).json({ error: 'Invalid email or PIN' });
     }
-
-    const nanny = result[0];
 
     // Access control: block login for non-active nannies
     if (nanny.status === 'blocked') {

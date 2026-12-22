@@ -134,7 +134,9 @@ export interface Nanny {
   experience: string;
   available: boolean;
   email: string | null;
-  pin: string;
+  /** Only ever sent to the server (new PIN); the API returns has_pin instead. */
+  pin?: string;
+  has_pin?: boolean;
   phone: string;
   age: string | null;
   status: NannyStatus;

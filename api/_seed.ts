@@ -1,9 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from './_db.js';
 import crypto from 'crypto';
+import { hashSecret } from './_passwords.js';
 
 /** Seeded admins get an unknown password; they set their own through "Forgot password". */
-const randomPassword = () => crypto.randomBytes(24).toString('hex');
+const randomPassword = () => hashSecret(crypto.randomBytes(24).toString('hex'));
 
 interface CountRow { count: string }
 interface RateRow { rate: number }
@@ -55,7 +56,7 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
 
     // Add nanny auth columns if not exists
     await sql`ALTER TABLE nannies ADD COLUMN IF NOT EXISTS email VARCHAR(255)`;
-    await sql`ALTER TABLE nannies ADD COLUMN IF NOT EXISTS pin VARCHAR(6) DEFAULT ''`;
+    await sql`ALTER TABLE nannies ADD COLUMN IF NOT EXISTS pin VARCHAR(255) DEFAULT ''`;
 
     // Add phone column
     await sql`ALTER TABLE nannies ADD COLUMN IF NOT EXISTS phone VARCHAR(50) DEFAULT ''`;
@@ -305,7 +306,7 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
     if (parseInt(adminExists[0].count) === 0) {
       await sql`
         INSERT INTO admin_users (name, email, password, role, is_active)
-        VALUES ('Admin', 'admin@callananny.ma', ${randomPassword()}, 'super_admin', true)
+        VALUES ('Admin', 'admin@callananny.ma', ${await randomPassword()}, 'super_admin', true)
       `;
     }
 
@@ -314,7 +315,7 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
     if (dohaCheck.length === 0) {
       await sql`
         INSERT INTO admin_users (name, email, password, role, is_active)
-        VALUES ('Doha', 'dohaelktam@gmail.com', ${randomPassword()}, 'admin', true)
+        VALUES ('Doha', 'dohaelktam@gmail.com', ${await randomPassword()}, 'admin', true)
       `;
     }
 
@@ -334,7 +335,7 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
         const yasmineRole = dohaRole[0]?.role === 'super_admin' ? 'admin' : (dohaRole[0]?.role || 'supervisor');
         await sql`
           INSERT INTO admin_users (name, email, password, role, is_active)
-          VALUES ('Yasmine', ${yasmineEmail}, ${randomPassword()}, ${yasmineRole}, true)
+          VALUES ('Yasmine', ${yasmineEmail}, ${await randomPassword()}, ${yasmineRole}, true)
         `;
       }
     }
