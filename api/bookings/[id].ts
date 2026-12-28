@@ -4,6 +4,7 @@ import {
   getSession, isStaff, deny, staffBooking, limitedBooking, parentBooking, parentUpdate, nannyUpdate,
   throttleKeys, isThrottled, recordAttempt, THROTTLED,
 } from '../_auth.js';
+import { changeActor, diffBooking, logEntry } from '../_changeLog.js';
 import type { DbBookingWithNanny, BookingStatus, BookingPlan } from '@/types';
 
 interface UpdateBookingBody {
@@ -83,6 +84,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS extra_dates TEXT DEFAULT NULL`;
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS extra_times TEXT`;
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS sender_info TEXT DEFAULT NULL`;
+    await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS change_log JSONB`;
 
     if (req.method === 'GET') {
       const result = await sql`
@@ -171,21 +173,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
         if (requested.status !== undefined && requested.status !== 'cancelled') return deny(res, session);
         body = parentUpdate(requested);
-        if (body.status === 'cancelled') body.cancelled_by = 'parent';
       } else if (!staff) {
         body = nannyUpdate(requested);
       }
-      const { nanny_id, status, client_name, client_email, client_phone, hotel, date, end_date, start_time, end_time, plan, children_count, children_ages, notes, total_price, clock_in, clock_out, resend_invoice, send_reminder, cancellation_reason, cancelled_by, collected_by, collected_at, collection_note, payment_method, restore, admin_notes, billed_to, extra_dates, extra_times, sender_info, skip_conflict_check } = body;
+      const { nanny_id, status, client_name, client_email, client_phone, hotel, date, end_date, start_time, end_time, plan, children_count, children_ages, notes, total_price, clock_in, clock_out, resend_invoice, send_reminder, cancellation_reason, collected_by, collected_at, collection_note, payment_method, restore, admin_notes, billed_to, extra_dates, extra_times, sender_info, skip_conflict_check } = body;
 
       // Restore a soft-deleted booking
       if (restore) {
         const restored = await sql`
-          UPDATE bookings SET deleted_at = NULL, deleted_by = '', updated_at = NOW()
+          UPDATE bookings SET deleted_at = NULL, deleted_by = '', updated_at = NOW(),
+            change_log = COALESCE(change_log, '[]'::jsonb) || ${logEntry(changeActor(session, ''), 'restored')}::jsonb
           WHERE id = ${id} RETURNING *
         ` as DbBookingWithNanny[];
         if (restored.length === 0) return res.status(404).json({ error: 'Booking not found' });
         return res.status(200).json(visible(restored[0]));
       }
+
+      const beforeRows = await sql`SELECT * FROM bookings WHERE id = ${id}` as DbBookingWithNanny[];
+      if (beforeRows.length === 0) return res.status(404).json({ error: 'Booking not found' });
+      const before = beforeRows[0];
+      const actor = changeActor(session, before.client_name);
 
       // ─── Conflict check when nanny/date/time actually changes ────
       if (nanny_id !== undefined || date || end_date !== undefined || start_time || end_time || extra_times !== undefined) {
@@ -258,7 +265,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const _clock_in = clock_in || null;
       const _clock_out = clock_out || null;
       const _cancellation_reason = cancellation_reason || '';
-      const _cancelled_by = cancelled_by || '';
       const _collected_by = collected_by || null;
       const _collected_at = collected_at || null;
       const _collection_note = collection_note || null;
@@ -288,9 +294,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           total_price = COALESCE(${_total_price}, total_price),
           clock_in = COALESCE(${_clock_in}, clock_in),
           clock_out = COALESCE(${_clock_out}, clock_out),
-          cancelled_at = CASE WHEN ${_status} = 'cancelled' AND cancelled_at IS NULL THEN NOW() ELSE cancelled_at END,
-          cancellation_reason = CASE WHEN ${_status} = 'cancelled' THEN COALESCE(${_cancellation_reason}, cancellation_reason) ELSE cancellation_reason END,
-          cancelled_by = CASE WHEN ${_status} = 'cancelled' THEN COALESCE(${_cancelled_by}, cancelled_by) ELSE cancelled_by END,
+          cancelled_at = CASE WHEN ${_status} = 'cancelled' AND (status IS DISTINCT FROM 'cancelled' OR cancelled_at IS NULL) THEN NOW() ELSE cancelled_at END,
+          cancellation_reason = CASE WHEN ${_status} = 'cancelled' AND (status IS DISTINCT FROM 'cancelled' OR ${_cancellation_reason} <> '') THEN ${_cancellation_reason} ELSE cancellation_reason END,
+          cancelled_by = CASE WHEN ${_status} = 'cancelled' AND status IS DISTINCT FROM 'cancelled' THEN ${actor.role} ELSE cancelled_by END,
           collected_by = COALESCE(${_collected_by}, collected_by),
           collected_at = COALESCE(${_collected_at}, collected_at),
           collection_note = COALESCE(${_collection_note}, collection_note),
@@ -305,6 +311,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         RETURNING *
       ` as DbBookingWithNanny[];
       if (result.length === 0) return res.status(404).json({ error: 'Booking not found' });
+
+      // ─── Record who changed what ─────────────────────────────────
+      try {
+        const changes = diffBooking(before, result[0]);
+        if (before.nanny_id !== result[0].nanny_id) {
+          const names = await sql`
+            SELECT id, name FROM nannies WHERE id = ${before.nanny_id} OR id = ${result[0].nanny_id}
+          ` as { id: number; name: string }[];
+          const nannyName = (nid: number | null) => names.find(n => n.id === nid)?.name || 'Unassigned';
+          changes.push({ label: 'Nanny', from: nannyName(before.nanny_id), to: nannyName(result[0].nanny_id) });
+        }
+        if (changes.length > 0) {
+          const cancelledNow = result[0].status === 'cancelled' && before.status !== 'cancelled';
+          const logged = await sql`
+            UPDATE bookings
+            SET change_log = COALESCE(change_log, '[]'::jsonb) || ${logEntry(actor, cancelledNow ? 'cancelled' : 'changed', changes)}::jsonb
+            WHERE id = ${id} RETURNING change_log
+          ` as Pick<DbBookingWithNanny, 'change_log'>[];
+          if (logged[0]) result[0].change_log = logged[0].change_log;
+        }
+      } catch (logErr: unknown) {
+        // The booking itself is already saved, so don't fail the request
+        console.error('Booking change log failed:', logErr);
+      }
 
       // Create notification for nanny on status change
       if (status && result[0] && result[0].nanny_id) {
@@ -534,7 +564,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         //       childrenCount: booking.children_count || 1,
         //       totalPrice: booking.total_price || 0,
         //       cancellationReason: cancellation_reason || '',
-        //       cancelledBy: cancelled_by || 'admin',
+        //       cancelledBy: actor.role,
         //       hasCancellationFee,
         //       locale: booking.locale || 'en',
         //     });
@@ -590,7 +620,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               `🕐 *Heure / Time :* ${booking.start_time} - ${booking.end_time || ''}`,
               `💰 *Montant / Amount :* ${booking.total_price || 0}€`,
               cancellation_reason ? `📝 *Raison / Reason :* ${cancellation_reason}` : '',
-              `👤 *Annulé par / Cancelled by :* ${cancelled_by || 'admin'}`,
+              `👤 *Annulé par / Cancelled by :* ${actor.by} (${actor.role})`,
               hasCancellationFee ? '⚠️ *Frais 24h appliqués / 24h fee applies*' : '✅ *Pas de frais (>24h) / No fee (>24h)*',
             ].filter(Boolean).join('\n');
 
@@ -874,7 +904,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // The audit trail records the signed-in account, not a name sent by the browser
       const deleted_by = staff ? session.admin.name : session?.nanny?.name;
       await sql`
-        UPDATE bookings SET deleted_at = NOW(), deleted_by = ${deleted_by || 'Admin'}, updated_at = NOW()
+        UPDATE bookings SET deleted_at = NOW(), deleted_by = ${deleted_by || 'Admin'}, updated_at = NOW(),
+          change_log = COALESCE(change_log, '[]'::jsonb) || ${logEntry(changeActor(session, ''), 'deleted')}::jsonb
         WHERE id = ${id}
       `;
       return res.status(200).json({ success: true });

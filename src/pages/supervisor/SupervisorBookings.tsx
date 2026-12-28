@@ -8,6 +8,7 @@ import { format } from "date-fns";
 import { useData } from "../../context/DataContext";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import type { BookingStatus } from "@/types";
+import { bookingHistory } from "@/utils/shiftHelpers";
 import PaymentPanel from "../../components/PaymentPanel";
 
 const statusConfig: Record<BookingStatus, { label: string; className: string }> = {
@@ -315,6 +316,18 @@ export default function SupervisorBookings() {
                       {booking.cancelledBy && (
                         <p className="text-xs text-red-600 mt-1">Cancelled by: {booking.cancelledBy}</p>
                       )}
+                    </div>
+                  )}
+
+                  {/* Who changed, cancelled or restored this booking */}
+                  {bookingHistory(booking).length > 0 && (
+                    <div className="mt-4">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">History</p>
+                      {bookingHistory(booking).map((h, i) => (
+                        <p key={i} className="text-xs text-muted-foreground break-words">
+                          {format(new Date(h.time), "do MMM, HH:mm")} · {h.label}{h.detail ? ` · ${h.detail}` : ""}
+                        </p>
+                      ))}
                     </div>
                   )}
 

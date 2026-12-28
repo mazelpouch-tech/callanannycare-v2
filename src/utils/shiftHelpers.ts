@@ -371,3 +371,25 @@ export const TIME_SLOTS: { value: string; label: string }[] = (() => {
   }
   return slots;
 })();
+
+/** Booking history lines from the server's change log, plus older cancellations and deletions made before it existed. */
+export function bookingHistory(b: Booking): { time: string; label: string; detail: string }[] {
+  const log = b.changeLog || [];
+  const events = log.map((e) => {
+    const changes = e.changes
+      .filter((c) => !(e.action === "cancelled" && c.label === "Status"))
+      .map((c) => (c.from === undefined ? c.label : `${c.label}: ${c.from || "none"} → ${c.to || "none"}`));
+    const parts = [`${e.by || "Unknown"} (${e.role === "admin" ? "staff" : e.role})`, ...changes];
+    return { time: e.at, label: e.action.charAt(0).toUpperCase() + e.action.slice(1), detail: parts.join(" · ") };
+  });
+  if (b.cancelledAt && !log.some((e) => e.action === "cancelled")) {
+    events.push({ time: b.cancelledAt, label: "Cancelled", detail: b.cancelledBy || "" });
+  }
+  if (b.deletedAt && !log.some((e) => e.action === "deleted")) {
+    events.push({ time: b.deletedAt, label: "Deleted", detail: b.deletedBy || "" });
+  }
+  // The reason belongs to the latest cancellation
+  const lastCancel = events.filter((e) => e.label === "Cancelled").pop();
+  if (lastCancel && b.cancellationReason) lastCancel.detail += `${lastCancel.detail ? " · " : ""}Reason: ${b.cancellationReason}`;
+  return events;
+}
