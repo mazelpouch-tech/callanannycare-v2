@@ -582,9 +582,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const [h, m] = t.replace('h', ':').split(':').map(Number);
           return h + (m || 0) / 60;
         };
-        const s = parseT(start_time);
-        const e = parseT(end_time);
-        const dur = e <= s ? (24 - s) + e : e - s;
+        const blockHours = (start: string, end: string) => {
+          const s = parseT(start);
+          const e = parseT(end);
+          return e <= s ? (24 - s) + e : e - s;
+        };
+        // The minimum applies to the day's total, so split shifts count every time block
+        let dur = blockHours(start_time, end_time);
+        if (extra_times) {
+          try {
+            const blocks = JSON.parse(extra_times) as Array<{ start_time?: string; end_time?: string }>;
+            for (const block of blocks) {
+              if (!block.start_time || !block.end_time) continue;
+              const hours = blockHours(block.start_time, block.end_time);
+              if (Number.isFinite(hours)) dur += hours;
+            }
+          } catch { /* ignore malformed JSON: only the main block counts */ }
+        }
         if (dur < 3) {
           return res.status(400).json({ error: 'Minimum booking duration is 3 hours.' });
         }
