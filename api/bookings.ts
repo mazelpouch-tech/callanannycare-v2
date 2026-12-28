@@ -85,6 +85,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS extra_dates TEXT DEFAULT NULL`;
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS extra_times TEXT`;
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS sender_info TEXT DEFAULT NULL`;
+    await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS change_log JSONB`;
 
     if (req.method === 'GET') {
       // ─── Cron: Send automated reminders for tomorrow's bookings ──

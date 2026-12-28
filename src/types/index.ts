@@ -40,6 +40,22 @@ export interface DbNanny {
   updated_at: string;
 }
 
+/** One field that changed on a booking (no from/to when only the fact of the change is kept) */
+export interface BookingChange {
+  label: string;
+  from?: string;
+  to?: string;
+}
+
+/** Who changed a booking, when, and what changed. Written by the server. */
+export interface BookingChangeEntry {
+  at: string;
+  by: string;
+  role: BookingCreator;
+  action: 'changed' | 'cancelled' | 'deleted' | 'restored';
+  changes: BookingChange[];
+}
+
 /** Raw bookings table row */
 export interface DbBooking {
   id: number;
@@ -79,6 +95,7 @@ export interface DbBooking {
   extra_dates: string | null; // JSON array of additional non-contiguous dates
   extra_times: string | null; // JSON array of additional time blocks e.g. [{"start_time":"18h00","end_time":"21h00"}]
   sender_info: string | null; // JSON object overriding the invoice "FROM" block (see InvoiceSender)
+  change_log?: BookingChangeEntry[] | null; // staff only
 }
 
 /** Booking row from a JOIN with nannies (includes nanny_name; nanny_image only on single-booking endpoints) */
@@ -191,6 +208,7 @@ export interface Booking {
   extraDates: string[] | null; // non-contiguous additional dates for multi-date bookings
   extraTimes: Array<{ startTime: string; endTime: string }> | null; // additional time blocks (e.g. morning + evening)
   senderInfo: InvoiceSender | null; // per-invoice override of the "FROM" block
+  changeLog?: BookingChangeEntry[]; // staff only
 }
 
 export interface Notification {

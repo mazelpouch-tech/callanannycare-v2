@@ -51,7 +51,7 @@ import ExtendBookingModal from "../../components/ExtendBookingModal";
 import type { DaySchedule } from "../../components/ExtendBookingModal";
 import ForwardBookingModal from "../../components/ForwardBookingModal";
 import type { Booking, BookingStatus, BookingPlan } from "@/types";
-import { calcTotalBookedHours, calcClientPrice, calcNannyPayBreakdown, estimateNannyPayBreakdown, HOURLY_RATE, isTomorrow as isTomorrowDate, bookingsOverlap, bookingPerDayPrice } from "@/utils/shiftHelpers";
+import { calcTotalBookedHours, calcClientPrice, calcNannyPayBreakdown, estimateNannyPayBreakdown, HOURLY_RATE, isTomorrow as isTomorrowDate, bookingsOverlap, bookingHistory, bookingPerDayPrice } from "@/utils/shiftHelpers";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { downloadQuotePdf, shareQuotePdf, generateQuoteRef } from "@/utils/quotePdf";
 import type { QuotePdfData } from "@/utils/quotePdf";
@@ -2178,8 +2178,7 @@ export default function AdminBookings() {
                                 if (booking.clockIn) events.push({ time: booking.clockIn, label: "Nanny clocked in", color: "bg-green-100 text-green-700" });
                                 if (booking.clockOut) events.push({ time: booking.clockOut, label: "Completed", detail: "Clocked out", color: "bg-blue-100 text-blue-700" });
                                 if (booking.collectedAt) events.push({ time: booking.collectedAt, label: "Payment collected", detail: `${booking.collectedBy || ""}${booking.paymentMethod ? " · " + booking.paymentMethod : ""}`, color: "bg-emerald-100 text-emerald-700" });
-                                if (booking.cancelledAt) events.push({ time: booking.cancelledAt, label: "Cancelled", detail: `${booking.cancelledBy || ""}${booking.cancellationReason ? ": " + booking.cancellationReason : ""}`, color: "bg-red-100 text-red-700" });
-                                if (booking.deletedAt) events.push({ time: booking.deletedAt, label: "Deleted", detail: booking.deletedBy || "", color: "bg-gray-100 text-gray-600" });
+                                for (const h of bookingHistory(booking)) events.push({ ...h, color: h.label === "Cancelled" ? "bg-red-100 text-red-700" : h.label === "Changed" ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-600" });
                                 events.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
                                 if (events.length <= 1) return null;
                                 return (
@@ -2584,7 +2583,7 @@ export default function AdminBookings() {
                           if (booking.clockIn) events.push({ time: booking.clockIn, label: "Clocked in" });
                           if (booking.clockOut) events.push({ time: booking.clockOut, label: "Completed" });
                           if (booking.collectedAt) events.push({ time: booking.collectedAt, label: "Collected", detail: booking.collectedBy || undefined });
-                          if (booking.cancelledAt) events.push({ time: booking.cancelledAt, label: "Cancelled", detail: booking.cancelledBy || undefined });
+                          events.push(...bookingHistory(booking));
                           events.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
                           if (events.length <= 1) return null;
                           return (
@@ -2592,7 +2591,7 @@ export default function AdminBookings() {
                               <p className="text-muted-foreground flex items-center gap-1"><Activity className="w-3 h-3" />Activity</p>
                               <div className="flex flex-wrap gap-1">
                                 {events.map((ev, i) => (
-                                  <span key={i} className="text-[10px] bg-muted px-1.5 py-0.5 rounded-full text-muted-foreground">
+                                  <span key={i} className="text-[10px] bg-muted px-1.5 py-0.5 rounded-lg break-words max-w-full text-muted-foreground">
                                     {ev.label}{ev.detail ? ` · ${ev.detail}` : ""} <span className="opacity-50">{(() => { try { return format(new Date(ev.time), "do MMM HH:mm"); } catch { return ""; } })()}</span>
                                   </span>
                                 ))}

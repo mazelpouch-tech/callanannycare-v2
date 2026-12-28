@@ -218,8 +218,8 @@ export const staffNanny = <T extends { pin?: string | null }>(n: T) => ({ ...omi
 /** The review token is a credential for the parent's review link, never needed in a portal. */
 export const staffBooking = <T extends object>(b: T) => omit(b, ['review_token']);
 
-/** Nannies and partners do not see internal admin notes. */
-export const limitedBooking = <T extends object>(b: T) => omit(b, ['review_token', 'admin_notes']);
+/** Nannies and partners do not see internal admin notes or the change history. */
+export const limitedBooking = <T extends object>(b: T) => omit(b, ['review_token', 'admin_notes', 'change_log']);
 
 /** Parent view of their own booking (after the email check). */
 export const parentBooking = <T extends object>(b: T) => pick(b, [

@@ -242,6 +242,7 @@ export default async function seedHandler(req: VercelRequest, res: VercelRespons
 
     // ─── Per-invoice sender ("FROM" block) override ────────────────
     await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS sender_info TEXT DEFAULT NULL`;
+    await sql`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS change_log JSONB`;
     // ────────────────────────────────────────────────────────────────
 
     // ─── Nanny Period Payments (mark-as-paid tracking) ─────────────
