@@ -616,7 +616,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const available = await sql`
           SELECT n.id, n.name, COUNT(b.id) as booking_count
           FROM nannies n
-          LEFT JOIN bookings b ON b.nanny_id = n.id AND b.status != 'cancelled'
+          LEFT JOIN bookings b ON b.nanny_id = n.id AND b.status != 'cancelled' AND b.deleted_at IS NULL
           WHERE n.available = true AND n.status = 'active'
           GROUP BY n.id, n.name
           ORDER BY booking_count ASC, n.id ASC
@@ -641,7 +641,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         for (const d of bookingDates) {
           const rows = await sql`
             SELECT id, nanny_id, date, start_time, end_time, extra_times, client_name, hotel FROM bookings
-            WHERE status != 'cancelled' AND date = ${d}
+            WHERE status != 'cancelled' AND deleted_at IS NULL AND date = ${d}
           ` as ExistingBookingRow[];
           existing = existing.concat(rows);
         }
@@ -694,7 +694,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         for (const d of bookingDates) {
           const rows = await sql`
             SELECT id, date, start_time, end_time, extra_times, client_name FROM bookings
-            WHERE nanny_id = ${nanny_id} AND status != 'cancelled' AND date = ${d}
+            WHERE nanny_id = ${nanny_id} AND status != 'cancelled' AND deleted_at IS NULL AND date = ${d}
           ` as ExistingBookingRow[];
           conflicts = conflicts.concat(rows);
         }

@@ -215,7 +215,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             for (const d of bookingDates) {
               const rows = await sql`
                 SELECT id, date, start_time, end_time, extra_times, client_name FROM bookings
-                WHERE nanny_id = ${effNannyId} AND id != ${id} AND status != 'cancelled' AND date = ${d}
+                WHERE nanny_id = ${effNannyId} AND id != ${id} AND status != 'cancelled' AND deleted_at IS NULL AND date = ${d}
               ` as { id: number; date: string; start_time: string; end_time: string; extra_times: string | null; client_name: string }[];
               conflicts = conflicts.concat(rows);
             }
