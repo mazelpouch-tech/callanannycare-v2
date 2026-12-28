@@ -51,7 +51,7 @@ import ExtendBookingModal from "../../components/ExtendBookingModal";
 import type { DaySchedule } from "../../components/ExtendBookingModal";
 import ForwardBookingModal from "../../components/ForwardBookingModal";
 import type { Booking, BookingStatus, BookingPlan } from "@/types";
-import { calcTotalBookedHours, calcClientPrice, calcNannyPayBreakdown, estimateNannyPayBreakdown, HOURLY_RATE, isTomorrow as isTomorrowDate, timesOverlap, bookingPerDayPrice } from "@/utils/shiftHelpers";
+import { calcTotalBookedHours, calcClientPrice, calcNannyPayBreakdown, estimateNannyPayBreakdown, HOURLY_RATE, isTomorrow as isTomorrowDate, bookingsOverlap, bookingPerDayPrice } from "@/utils/shiftHelpers";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { downloadQuotePdf, shareQuotePdf, generateQuoteRef } from "@/utils/quotePdf";
 import type { QuotePdfData } from "@/utils/quotePdf";
@@ -469,9 +469,9 @@ export default function AdminBookings() {
         b.status !== "cancelled" &&
         b.startTime &&
         editBookingData.startTime &&
-        timesOverlap(editBookingData.startTime, editBookingData.endTime || "23:59", b.startTime, b.endTime || "23:59")
+        bookingsOverlap({ startTime: editBookingData.startTime, endTime: editBookingData.endTime, extraTimes: editExtraTimeBlocks }, b)
     );
-  }, [editBookingData, bookings]);
+  }, [editBookingData, editExtraTimeBlocks, bookings]);
 
   const handleEditBookingSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -788,14 +788,14 @@ export default function AdminBookings() {
         b.date === date &&
         b.status !== "cancelled" &&
         b.startTime &&
-        timesOverlap(startTime, endTime || "23:59", b.startTime, b.endTime || "23:59")
+        bookingsOverlap({ startTime, endTime, extraTimes: extraTimeBlocks }, b)
     );
   };
 
   const conflicts = useMemo(() => {
     if (!newBooking.nannyId || !newBooking.date) return [];
     return getConflicts(newBooking.nannyId, newBooking.date, newBooking.startTime, newBooking.endTime);
-  }, [newBooking.nannyId, newBooking.date, newBooking.startTime, newBooking.endTime, bookings]);
+  }, [newBooking.nannyId, newBooking.date, newBooking.startTime, newBooking.endTime, extraTimeBlocks, bookings]);
 
   const suggestedNannies = useMemo(() => {
     if (!newBooking.date || !newBooking.startTime || conflicts.length === 0) return [];
@@ -803,7 +803,7 @@ export default function AdminBookings() {
       if (n.id === Number(newBooking.nannyId)) return false;
       return getConflicts(String(n.id), newBooking.date, newBooking.startTime, newBooking.endTime).length === 0;
     });
-  }, [allActiveNannies, newBooking.nannyId, newBooking.date, newBooking.startTime, newBooking.endTime, conflicts.length, bookings]);
+  }, [allActiveNannies, newBooking.nannyId, newBooking.date, newBooking.startTime, newBooking.endTime, conflicts.length, extraTimeBlocks, bookings]);
 
   // Availability map: per nanny, across ALL selected days
   const nannyAvailabilityMap = useMemo(() => {
@@ -826,7 +826,7 @@ export default function AdminBookings() {
         busy: busyDates.length === days.length,
       };
     });
-  }, [allActiveNannies, newBooking.date, newBooking.startTime, newBooking.endTime, newBookingNumDays, bookings]);
+  }, [allActiveNannies, newBooking.date, newBooking.startTime, newBooking.endTime, newBookingNumDays, extraTimeBlocks, bookings]);
 
   // Best nanny for auto-assign: free on ALL N days, prefer same hotel, then fewest bookings
   const bestAutoNanny = useMemo(() => {

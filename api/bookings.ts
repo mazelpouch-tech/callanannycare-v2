@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getDb, setCors, timesOverlap, getDateRange } from './_db.js';
+import { getDb, setCors, bookingsOverlap, getDateRange } from './_db.js';
 import { getSession, isStaff, isCronRequest, deny, staffBooking, limitedBooking, parentBooking } from './_auth.js';
 import type { DbBooking, DbBookingWithNanny, BookingPlan, BookingCreator } from '@/types';
 
@@ -45,6 +45,7 @@ interface ExistingBookingRow {
   date: string;
   start_time: string;
   end_time: string;
+  extra_times: string | null;
   client_name: string;
   hotel: string;
 }
@@ -606,7 +607,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       // ─── Conflict-aware nanny assignment ────────────────────────
       const bookingDates = getDateRange(date, end_date || null);
-      const effectiveEndTime = end_time || '23h59';
+      const requestedTimes = { start_time, end_time, extra_times };
 
       let nanny_id = provided_nanny_id;
       let unassigned = false;
@@ -639,7 +640,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         let existing: ExistingBookingRow[] = [];
         for (const d of bookingDates) {
           const rows = await sql`
-            SELECT id, nanny_id, date, start_time, end_time, client_name, hotel FROM bookings
+            SELECT id, nanny_id, date, start_time, end_time, extra_times, client_name, hotel FROM bookings
             WHERE status != 'cancelled' AND date = ${d}
           ` as ExistingBookingRow[];
           existing = existing.concat(rows);
@@ -651,7 +652,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (blockedIds.has(candidate.id)) continue;
           const hasConflict = existing.some(
             eb => eb.nanny_id === candidate.id &&
-              timesOverlap(start_time, effectiveEndTime, eb.start_time, eb.end_time || '23h59')
+              bookingsOverlap(requestedTimes, eb)
           );
           if (!hasConflict) {
             // Check if this nanny already has a same-day booking at the same hotel
@@ -692,14 +693,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         let conflicts: ExistingBookingRow[] = [];
         for (const d of bookingDates) {
           const rows = await sql`
-            SELECT id, date, start_time, end_time, client_name FROM bookings
+            SELECT id, date, start_time, end_time, extra_times, client_name FROM bookings
             WHERE nanny_id = ${nanny_id} AND status != 'cancelled' AND date = ${d}
           ` as ExistingBookingRow[];
           conflicts = conflicts.concat(rows);
         }
 
         const overlapping = conflicts.filter(
-          c => timesOverlap(start_time, effectiveEndTime, c.start_time, c.end_time || '23h59')
+          c => bookingsOverlap(requestedTimes, c)
         );
         if (overlapping.length > 0 && !(skip_conflict_check && created_by === 'admin')) {
           return res.status(409).json({

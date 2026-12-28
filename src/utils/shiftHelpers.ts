@@ -192,6 +192,22 @@ export function timesOverlap(start1: string, end1: string, start2: string, end2:
   return s1 < e2 || s2 < e1;
 }
 
+interface BookingTimes {
+  startTime: string;
+  endTime?: string | null;
+  extraTimes?: Array<{ startTime: string; endTime: string }> | null;
+}
+
+/** Check if two same-day bookings clash in any of their time blocks (main slot + extra blocks) */
+export function bookingsOverlap(a: BookingTimes, b: BookingTimes): boolean {
+  const blocks = (x: BookingTimes) => [
+    { startTime: x.startTime, endTime: x.endTime || "23:59" },
+    ...(x.extraTimes || []).filter((t) => t.startTime && t.endTime),
+  ];
+  const blocksB = blocks(b);
+  return blocks(a).some((x) => blocksB.some((y) => timesOverlap(x.startTime, x.endTime, y.startTime, y.endTime)));
+}
+
 /** Pay breakdown: base hourly pay + taxi fee */
 export interface PayBreakdown {
   basePay: number;    // hours × HOURLY_RATE

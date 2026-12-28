@@ -66,6 +66,32 @@ export function timesOverlap(
   return s1 < e2 || s2 < e1;
 }
 
+interface BookingTimes {
+  start_time: string;
+  end_time?: string | null;
+  extra_times?: string | null; // JSON array of extra time blocks
+}
+
+/** Every time block of a booking: the main slot plus any extra blocks (split shifts) */
+function bookingBlocks(b: BookingTimes): { start: string; end: string }[] {
+  const blocks = [{ start: b.start_time, end: b.end_time || '23h59' }];
+  if (b.extra_times) {
+    try {
+      const extras = JSON.parse(b.extra_times) as { start_time?: string; end_time?: string }[];
+      for (const et of extras) {
+        if (et.start_time && et.end_time) blocks.push({ start: et.start_time, end: et.end_time });
+      }
+    } catch { /* ignore malformed JSON: only the main block counts */ }
+  }
+  return blocks;
+}
+
+/** Check if two same-day bookings clash in any of their time blocks */
+export function bookingsOverlap(a: BookingTimes, b: BookingTimes): boolean {
+  const blocksB = bookingBlocks(b);
+  return bookingBlocks(a).some(x => blocksB.some(y => timesOverlap(x.start, x.end, y.start, y.end)));
+}
+
 /** Generate all date strings (YYYY-MM-DD) in a range. If endDate is null/same, returns [startDate]. */
 export function getDateRange(startDate: string, endDate: string | null): string[] {
   if (!endDate || endDate === startDate) return [startDate];
