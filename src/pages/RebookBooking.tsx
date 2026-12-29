@@ -30,6 +30,7 @@ import {
   startOfDay,
 } from "date-fns";
 import { fr as frLocale } from "date-fns/locale";
+import { CLOSED_DATES, closedDateMessage } from "../../api/_closedDates";
 
 const API = import.meta.env.VITE_API_URL || "";
 
@@ -106,6 +107,8 @@ const T = {
     total: "Total",
     confirmBooking: "Confirm Booking",
     submitting: "Submitting...",
+    submitFailed: "Booking failed. Please try again.",
+    fullyBooked: "Fully booked",
     successTitle: "Booking Confirmed!",
     successDesc: "Your new booking has been created successfully. A nanny will be assigned shortly.",
     backToHome: "Back to Home",
@@ -143,6 +146,8 @@ const T = {
     total: "Total",
     confirmBooking: "Confirmer la Réservation",
     submitting: "Envoi...",
+    submitFailed: "La réservation a échoué. Veuillez réessayer.",
+    fullyBooked: "Complet",
     successTitle: "Réservation Confirmée !",
     successDesc: "Votre nouvelle réservation a été créée. Une nounou sera assignée sous peu.",
     backToHome: "Retour à l'Accueil",
@@ -177,6 +182,7 @@ export default function RebookBooking() {
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(new Date()));
 
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [newBookingId, setNewBookingId] = useState<number | null>(null);
 
   // Pre-fill form when booking loads and step transitions to rebook
@@ -195,6 +201,7 @@ export default function RebookBooking() {
   const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
   const startDayOfWeek = monthStart.getDay();
   const todayDate = startOfDay(new Date());
+  const upcomingClosedDates = CLOSED_DATES.filter((d) => d >= format(todayDate, "yyyy-MM-dd"));
   const dateFnsLocale = locale === "fr" ? frLocale : undefined;
 
   const toggleDate = (date: Date) => {
@@ -278,6 +285,7 @@ export default function RebookBooking() {
   const handleSubmit = async () => {
     if (!canSubmit || !booking) return;
     setSubmitting(true);
+    setSubmitError("");
 
     const firstDate = format(selectedDates[0], "yyyy-MM-dd");
     const lastDate = selectedDates.length > 1 ? format(selectedDates[selectedDates.length - 1], "yyyy-MM-dd") : null;
@@ -307,12 +315,16 @@ export default function RebookBooking() {
           status: "pending",
         }),
       });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || s.submitFailed);
+      }
       const created = await res.json();
       setNewBookingId(created.id);
       setStep("success");
-    } catch {
+    } catch (err) {
       // stay on current step
+      setSubmitError(err instanceof Error ? err.message : s.submitFailed);
     } finally {
       setSubmitting(false);
     }
@@ -530,16 +542,20 @@ export default function RebookBooking() {
                     const isCurrentMonth = isSameMonth(day, currentMonth);
                     const isSelected = selectedDates.some((d) => isSameDay(d, day));
                     const isTodayDay = isToday(day);
+                    const isClosed = CLOSED_DATES.includes(format(day, "yyyy-MM-dd"));
 
                     return (
                       <button
                         key={day.toISOString()}
                         type="button"
-                        disabled={isPast || !isCurrentMonth}
+                        disabled={isPast || isClosed || !isCurrentMonth}
+                        title={isClosed ? s.fullyBooked : undefined}
                         onClick={() => toggleDate(day)}
                         className={`aspect-square flex items-center justify-center text-xs rounded-full transition-all ${
                           isSelected
                             ? "bg-orange-500 text-white font-bold shadow-md"
+                            : isClosed
+                            ? "text-gray-300 line-through cursor-not-allowed"
                             : isTodayDay
                             ? "ring-2 ring-orange-400 text-gray-900 font-semibold"
                             : isPast || !isCurrentMonth
@@ -552,6 +568,12 @@ export default function RebookBooking() {
                     );
                   })}
                 </div>
+
+                {upcomingClosedDates.map((d) => (
+                  <p key={d} className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3">
+                    {closedDateMessage(d, locale)}
+                  </p>
+                ))}
 
                 {/* Selected date chips */}
                 {selectedDates.length > 0 && (
@@ -689,6 +711,10 @@ export default function RebookBooking() {
                   <span className="text-xl font-bold text-gray-900">{totalPrice.toLocaleString()}€</span>
                 </div>
               </div>
+            )}
+
+            {submitError && (
+              <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5">{submitError}</p>
             )}
 
             {/* Actions */}

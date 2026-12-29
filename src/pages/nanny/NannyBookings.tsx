@@ -23,6 +23,7 @@ import {
 import { format } from "date-fns";
 import { useData } from "../../context/DataContext";
 import { useLanguage } from "../../context/LanguageContext";
+import { findClosedDate, closedDateMessage } from "../../../api/_closedDates";
 import { Fragment } from "react";
 import PhoneInput from "../../components/PhoneInput";
 import {
@@ -75,7 +76,7 @@ const TAXI_FEE = 10; // € flat fee for night bookings
 
 export default function NannyBookings() {
   const { nannyBookings, fetchNannyBookings, updateBookingStatus, addBooking, deleteBooking, nannyProfile } = useData();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -230,6 +231,14 @@ export default function NannyBookings() {
     e.preventDefault();
     if (!formData.clientName || !formData.startDate || !formData.startTime) return;
     setFormError(null);
+    // Check every day first, so a multi-day booking isn't half created
+    const lastDay = new Date(formData.startDate);
+    lastDay.setDate(lastDay.getDate() + newBookingNumDays - 1);
+    const closedDate = findClosedDate(formData.startDate, lastDay.toISOString().slice(0, 10));
+    if (closedDate) {
+      setFormError(closedDateMessage(closedDate, locale));
+      return;
+    }
     setFormLoading(true);
 
     // Calculate daily price (per-day, not multiplied by numDays)

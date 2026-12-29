@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb, setCors, bookingsOverlap, getDateRange } from './_db.js';
 import { getSession, isStaff, isCronRequest, deny, staffBooking, limitedBooking, parentBooking } from './_auth.js';
+import { findClosedDate, closedDateMessage } from './_closedDates.js';
 import type { DbBooking, DbBookingWithNanny, BookingPlan, BookingCreator } from '@/types';
 
 interface CreateBookingBody {
@@ -577,6 +578,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const { nanny_id: provided_nanny_id, client_name, client_email, client_phone, hotel, date, end_date, start_time, end_time, plan, children_count, children_ages, notes, total_price, locale, status: reqStatus, clock_in, clock_out, created_by, created_by_name, extra_dates, extra_times, sender_info, skip_min_hours, skip_conflict_check, skip_parent_notifications, skip_nanny_push } = trustedCreateBody;
+
+      // ─── Fully booked dates (staff can still add bookings) ───
+      const closedDate = staff ? null : findClosedDate(date, end_date, extra_dates);
+      if (closedDate) {
+        return res.status(409).json({ error: closedDateMessage(closedDate, locale), code: 'DATE_CLOSED' });
+      }
 
       // ─── Minimum 3-hour duration check (admin can override) ───
       if (start_time && end_time && !clock_in && !(skip_min_hours && created_by === 'admin')) {

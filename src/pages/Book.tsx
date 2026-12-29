@@ -9,6 +9,7 @@ declare global {
 import {
   format,
   addDays,
+  differenceInCalendarDays,
   addMonths,
   subMonths,
   startOfMonth,
@@ -21,6 +22,7 @@ import {
   startOfDay,
 } from "date-fns";
 import { fr } from "date-fns/locale";
+import { CLOSED_DATES, closedDateMessage } from "../../api/_closedDates";
 import {
   ChevronLeft,
   ChevronRight,
@@ -253,12 +255,16 @@ function StepDateTime({
   );
   // How many consecutive days to book (default 1)
   const [numDays, setNumDays] = useState(
-    selectedDates.length > 1 ? selectedDates.length : 1
+    selectedDates.length > 1
+      ? differenceInCalendarDays(selectedDates[selectedDates.length - 1], selectedDates[0]) + 1
+      : 1
   );
   const [editingDayIdx, setEditingDayIdx] = useState<number | null>(null);
 
   const applyDays = (startDate: Date, days: number) => {
-    const dates = Array.from({ length: days }, (_, i) => startOfDay(addDays(startDate, i)));
+    const dates = Array.from({ length: days }, (_, i) => startOfDay(addDays(startDate, i)))
+      // Fully booked dates are left out of a multi-day stay
+      .filter((d) => !CLOSED_DATES.includes(format(d, "yyyy-MM-dd")));
     onDatesChange(dates);
   };
 
@@ -284,6 +290,7 @@ function StepDateTime({
   const startDayOfWeek = monthStart.getDay();
 
   const todayDate = startOfDay(new Date());
+  const upcomingClosedDates = CLOSED_DATES.filter((d) => d >= format(todayDate, "yyyy-MM-dd"));
 
   const hours = startTime && endTime ? calculateHours(startTime, endTime) : 0;
   const isTooShort = startTime && endTime && hours < 3;
@@ -348,6 +355,7 @@ function StepDateTime({
           {days.map((day) => {
             const dayKey = day.toISOString();
             const isPast = isBefore(day, todayDate);
+            const isClosed = CLOSED_DATES.includes(format(day, "yyyy-MM-dd"));
             const isCurrentMonth = isSameMonth(day, currentMonth);
             const isSelected = selectedSet.has(dayKey);
             const isTodayDay = isToday(day);
@@ -357,11 +365,14 @@ function StepDateTime({
               <button
                 key={dayKey}
                 type="button"
-                disabled={isPast || !isCurrentMonth}
+                disabled={isPast || isClosed || !isCurrentMonth}
+                title={isClosed ? (locale === "fr" ? "Complet" : "Fully booked") : undefined}
                 onClick={() => handleDateClick(day)}
                 className={`aspect-square flex items-center justify-center text-sm rounded-full transition-all duration-200 ${
                   isSelected
                     ? "gradient-warm text-white font-bold shadow-warm"
+                    : isClosed
+                    ? "text-muted-foreground/40 line-through cursor-not-allowed"
                     : isTodayDay
                     ? "ring-2 ring-primary text-foreground font-semibold hover:bg-primary/10"
                     : isPast || !isCurrentMonth
@@ -375,6 +386,12 @@ function StepDateTime({
           })}
         </div>
       </div>
+
+      {upcomingClosedDates.map((d) => (
+        <p key={d} className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 mb-6">
+          {closedDateMessage(d, locale)}
+        </p>
+      ))}
 
       {/* Days counter + selected range summary */}
       <div className="mb-6 p-4 rounded-xl border border-border bg-card">

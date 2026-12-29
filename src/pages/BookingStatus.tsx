@@ -107,6 +107,7 @@ const T = {
     modifyBooking: "Modify Booking",
     modifyTitle: "Modify Your Booking",
     saveChanges: "Save Changes",
+    editFailed: "Could not save your changes. Please try again.",
     date: "Date",
     endDate: "End Date",
     startTime: "Start Time",
@@ -173,6 +174,7 @@ const T = {
     modifyBooking: "Modifier la Réservation",
     modifyTitle: "Modifier Votre Réservation",
     saveChanges: "Enregistrer",
+    editFailed: "Impossible d'enregistrer vos modifications. Veuillez réessayer.",
     date: "Date",
     endDate: "Date de fin",
     startTime: "Heure de début",
@@ -238,6 +240,7 @@ export default function BookingStatus() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editForm, setEditForm] = useState({ startDate: "", endDate: "", startTime: "", endTime: "", hotel: "", numChildren: "1", childrenAges: "", notes: "" });
   const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState("");
   const [editSuccess, setEditSuccess] = useState(false);
 
   const openEditModal = () => {
@@ -257,12 +260,14 @@ export default function BookingStatus() {
       notes: booking.notes || "",
     });
     setEditSuccess(false);
+    setEditError("");
     setShowEditModal(true);
   };
 
   const handleEditSubmit = async () => {
     if (!booking || !id) return;
     setEditLoading(true);
+    setEditError("");
     const startLabel = TIME_SLOTS.find(ts => ts.value === editForm.startTime)?.label || editForm.startTime;
     const endLabel = TIME_SLOTS.find(ts => ts.value === editForm.endTime)?.label || editForm.endTime;
 
@@ -293,9 +298,13 @@ export default function BookingStatus() {
         setBooking(data);
         setEditSuccess(true);
         setShowEditModal(false);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setEditError(data.error || s.editFailed);
       }
     } catch (err) {
       console.error("Edit failed:", err);
+      setEditError(s.editFailed);
     }
     setEditLoading(false);
   };
@@ -917,6 +926,10 @@ export default function BookingStatus() {
                       />
                     </div>
                   </div>
+
+                  {editError && (
+                    <p className="mx-6 mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5">{editError}</p>
+                  )}
 
                   <div className="flex gap-3 p-4 border-t border-gray-100">
                     <button

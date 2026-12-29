@@ -4,6 +4,7 @@ import {
   getSession, isStaff, deny, staffBooking, limitedBooking, parentBooking, parentUpdate, nannyUpdate,
   throttleKeys, isThrottled, recordAttempt, THROTTLED,
 } from '../_auth.js';
+import { findClosedDate, closedDateMessage } from '../_closedDates.js';
 import { changeActor, diffBooking, logEntry } from '../_changeLog.js';
 import type { DbBookingWithNanny, BookingStatus, BookingPlan } from '@/types';
 
@@ -193,6 +194,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (beforeRows.length === 0) return res.status(404).json({ error: 'Booking not found' });
       const before = beforeRows[0];
       const actor = changeActor(session, before.client_name);
+
+      // ─── Fully booked dates: a booking can't be moved onto one (already there is fine) ───
+      if (!staff && (date || end_date !== undefined || extra_dates !== undefined)) {
+        const closedDate = findClosedDate(
+          date || before.date,
+          end_date !== undefined ? end_date : before.end_date,
+          extra_dates !== undefined ? extra_dates : before.extra_dates,
+        );
+        if (closedDate && !findClosedDate(before.date, before.end_date, before.extra_dates)) {
+          return res.status(409).json({ error: closedDateMessage(closedDate, before.locale), code: 'DATE_CLOSED' });
+        }
+      }
 
       // ─── Conflict check when nanny/date/time actually changes ────
       if (nanny_id !== undefined || date || end_date !== undefined || start_time || end_time || extra_times !== undefined) {
