@@ -33,6 +33,7 @@ import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { calcTotalBookedHours, calcClientPrice, getSaturdayPeriod, formatPeriodLabel, toDateStr, parseTimeToHours } from "@/utils/shiftHelpers";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
+import { withTva, fmtAmount, tvaRowsHtml, tvaWhatsAppLines, TVA_LABEL, TVA_NOTE, TVA_NOTE_HTML } from "@/utils/tva";
 
 interface ParentSummary {
   key: string;
@@ -420,8 +421,6 @@ export default function AdminParents() {
     const activeBookings = [...p.bookings]
       .filter((b) => b.status !== "cancelled")
       .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-    const total = p.totalPrice;
-    const totalDH = toDH(total);
     const isPaid = p.unpaidCount === 0 && p.paidCount > 0;
 
     const bookingLines = activeBookings.map((b) => {
@@ -438,7 +437,7 @@ export default function AdminParents() {
       `*Booking Details*`,
       bookingLines,
       ``,
-      `*Total: ${total}€ (${totalDH.toLocaleString()} DH)*`,
+      ...tvaWhatsAppLines(p.totalPrice, toDH),
       `Bookings: ${activeBookings.length} · Hours: ${p.totalHours.toFixed(1)}h`,
       isPaid ? `Status: PAID` : ``,
       ``,
@@ -482,8 +481,6 @@ export default function AdminParents() {
   // WhatsApp/Email for single booking in history
   const buildBookingWhatsAppLink = (b: Booking) => {
     const hours = hoursForBooking(b);
-    const total = b.totalPrice || 0;
-    const totalDH = toDH(total);
     const dateStr = b.date ? format(parseISO(b.date), "EEEE do MMMM yyyy") : "N/A";
     const msg = [
       `*Invoice #INV-${b.id}*`,
@@ -496,7 +493,7 @@ export default function AdminParents() {
       `Hours: ${hours.toFixed(1)}h`,
       `Children: ${b.childrenCount || 1}${b.childrenAges ? ` (${b.childrenAges})` : ""}`,
       ``,
-      `*Total: ${total}€ (${totalDH.toLocaleString()} DH)*`,
+      ...tvaWhatsAppLines(b.totalPrice || 0, toDH),
       b.collectedAt ? `Status: PAID` : ``,
       ``,
       `Issued by Call a Nanny · callanannycare.com`,
@@ -559,11 +556,11 @@ export default function AdminParents() {
       return row;
     }).join("");
 
-    const total = p.totalPrice;
+    const { subtotal, total } = withTva(p.totalPrice);
     const totalDH = toDH(total);
     const invoiceDate = format(new Date(), "dd MMMM yyyy");
     const pdfTotalTaxi = activeBookings.reduce((sum, b) => sum + taxiFeeForBooking(b), 0);
-    const pdfTotalService = total - pdfTotalTaxi;
+    const pdfTotalService = subtotal - pdfTotalTaxi;
 
     const isPaid = p.unpaidCount === 0 && p.paidCount > 0;
 
@@ -708,16 +705,17 @@ function sharePdf(){
         <span class="card-row-label"><span class="icon">&#128663;</span> Evening supplements</span>
         <span class="card-row-value">+${pdfTotalTaxi}&euro;</span>
       </div>` : ""}
+      ${tvaRowsHtml(p.totalPrice)}
     </div>
 
     <div class="total-box${isPaid ? " paid" : ""}">
-      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"}</div>
-      <div class="total-amount">${total}<span class="currency">&euro;</span></div>
+      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"} (INCL. TVA)</div>
+      <div class="total-amount">${fmtAmount(total)}<span class="currency">&euro;</span></div>
       <div class="total-dh">${totalDH.toLocaleString()} DH</div>
       ${isPaid ? `
       <div style="border-top:1px solid rgba(255,255,255,0.3);margin:10px 0 6px;"></div>
       <div style="display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,0.85);padding:4px 0;">
-        <span>Amount Paid</span><span style="font-weight:700;">${total}&euro;</span>
+        <span>Amount Paid</span><span style="font-weight:700;">${fmtAmount(total)}&euro;</span>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:15px;color:#fff;font-weight:800;padding:4px 0;">
         <span>Balance Due</span><span>0&euro;</span>
@@ -725,6 +723,7 @@ function sharePdf(){
       <div class="total-paid-note">&#10003; PAID</div>
       ` : ""}
     </div>
+    ${TVA_NOTE_HTML}
   </div>
 </div>
 </body></html>`;
@@ -1656,11 +1655,11 @@ function sharePdf(){
         const activeBookings = [...p.bookings]
           .filter((b) => b.status !== "cancelled")
           .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-        const total = p.totalPrice;
-        const totalDH = toDH(total);
+        const amounts = withTva(p.totalPrice);
+        const totalDH = toDH(amounts.total);
         const isPaid = p.unpaidCount === 0 && p.paidCount > 0;
         const totalTaxi = activeBookings.reduce((sum, b) => sum + taxiFeeForBooking(b), 0);
-        const totalService = total - totalTaxi;
+        const totalService = amounts.subtotal - totalTaxi;
         return (
           <div className="fixed inset-0 bg-foreground/30 backdrop-blur-sm z-50 flex items-start justify-center p-4 pt-[8vh] overflow-y-auto" onClick={() => setViewParentInvoice(null)}>
             <div className="w-full max-w-lg bg-card rounded-2xl shadow-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
@@ -1800,14 +1799,23 @@ function sharePdf(){
                         <span className="text-sm font-medium text-amber-700">+{totalTaxi}€</span>
                       </div>
                     )}
+                    <div className="flex justify-between px-4 py-2.5">
+                      <span className="text-sm text-muted-foreground">Subtotal (excl. TVA)</span>
+                      <span className="text-sm font-medium text-foreground">{fmtAmount(amounts.subtotal)}€</span>
+                    </div>
+                    <div className="flex justify-between px-4 py-2.5">
+                      <span className="text-sm text-muted-foreground">{TVA_LABEL}</span>
+                      <span className="text-sm font-medium text-foreground">+{fmtAmount(amounts.tva)}€</span>
+                    </div>
                   </div>
                 </div>
 
                 {/* Total */}
                 <div className={`rounded-xl p-5 text-center ${isPaid ? "bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200" : "bg-orange-50"}`}>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{isPaid ? "Total Charged" : "Total Amount"}</p>
-                  <p className="text-3xl font-bold text-foreground">{total.toLocaleString()} <span className="text-lg text-muted-foreground">€</span></p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{isPaid ? "Total Charged" : "Total Amount"} (incl. TVA)</p>
+                  <p className="text-3xl font-bold text-foreground">{fmtAmount(amounts.total)} <span className="text-lg text-muted-foreground">€</span></p>
                   <p className="text-sm text-muted-foreground mt-1">{totalDH.toLocaleString()} DH</p>
+                  <p className="text-xs text-muted-foreground mt-2">{TVA_NOTE}</p>
                   {isPaid && (
                     <p className="text-base font-bold text-green-600 mt-2 tracking-widest">PAID</p>
                   )}
