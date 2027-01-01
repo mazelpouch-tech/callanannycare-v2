@@ -12,7 +12,7 @@ import { useExchangeRate } from "@/hooks/useExchangeRate";
 import PhoneInput from "../../components/PhoneInput";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
-import { withTva, fmtAmount, tvaRowsHtml, tvaWhatsAppLines, TVA_LABEL, TVA_NOTE, TVA_NOTE_HTML } from "@/utils/tva";
+import { invoiceAmounts, fmtAmount, tvaRowsHtml, tvaNoteHtml, tvaWhatsAppLines } from "@/utils/tva";
 import { calcTotalBookedHours, calcClientPrice, calcDayCount, parseTimeToHours } from "@/utils/shiftHelpers";
 
 const SERVICE_RATE = 10; // €/hr — client rate (same as booking page)
@@ -203,7 +203,7 @@ export default function AdminInvoices() {
       `Service Hours: ${hours}h`,
       `Children: ${inv.childrenCount || 1}${inv.childrenAges ? ` (${inv.childrenAges})` : ""}`,
       ``,
-      ...tvaWhatsAppLines(inv.totalPrice || 0, toDH),
+      ...tvaWhatsAppLines([inv], toDH),
       inv.collectedAt ? `Status: PAID` : ``,
       ``,
       `Issued by Call a Nanny · callanannycare.com`,
@@ -457,7 +457,6 @@ export default function AdminInvoices() {
       byPhone.set(phone, existing);
     }
     for (const [phone, invs] of byPhone) {
-      const totalAll = invs.reduce((s, i) => s + (i.totalPrice || 0), 0);
       const lines: string[] = [
         invs.length > 1 ? `*Combined Invoice — ${invs.length} bookings*` : `*Invoice #INV-${invs[0].id}*`,
         `From: ${invs[0]?.senderInfo?.name || DEFAULT_SENDER.name}`,
@@ -475,7 +474,7 @@ export default function AdminInvoices() {
         lines.push(`  Amount: ${inv.totalPrice || 0}€`);
         lines.push(``);
       }
-      lines.push(...tvaWhatsAppLines(totalAll, toDH, "Grand Total"));
+      lines.push(...tvaWhatsAppLines(invs, toDH, "Grand Total"));
       lines.push(``);
       lines.push(`Issued by Call a Nanny · callanannycare.com`);
       const msg = lines.filter(Boolean).join("\n");
@@ -673,7 +672,8 @@ export default function AdminInvoices() {
     const hasTaxi = taxiTotal > 0;
     const dayCount = calcDayCount(inv.date, inv.endDate);
     const dateStr = invoiceDateLabel(inv);
-    const { total } = withTva(inv.totalPrice || 0);
+    const amounts = invoiceAmounts([inv]);
+    const { total } = amounts;
     const totalDH = toDH(total);
     const isPaid = !!inv.collectedAt;
     const sender = inv.senderInfo || DEFAULT_SENDER;
@@ -814,11 +814,11 @@ function sharePdf(){
         <span class="card-row-label"><span class="icon">&#128663;</span> Evening supplement (7 PM &ndash; 7 AM)${dayCount > 1 ? ` &times; ${dayCount} days` : ""}</span>
         <span class="card-row-value">+${taxiTotal}&euro;</span>
       </div>` : ""}
-      ${tvaRowsHtml(inv.totalPrice || 0)}
+      ${tvaRowsHtml(amounts)}
     </div>
 
     <div class="total-box${isPaid ? " paid" : ""}">
-      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"} (INCL. TVA)</div>
+      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"}${amounts.hasTva ? " (INCL. TVA)" : ""}</div>
       <div class="total-amount">${fmtAmount(total)}<span class="currency">&euro;</span></div>
       <div class="total-dh">${totalDH.toLocaleString()} DH</div>
       ${isPaid ? `
@@ -832,7 +832,7 @@ function sharePdf(){
       <div class="total-paid-note">&#10003; PAID</div>
       ` : ""}
     </div>
-    ${TVA_NOTE_HTML}
+    ${tvaNoteHtml(amounts)}
   </div>
 </div>
 </body></html>`;
@@ -841,7 +841,8 @@ function sharePdf(){
   };
 
   const downloadCombinedPDF = (group: ParentGroup) => {
-    const { total: grandTotal } = withTva(group.totalAmount);
+    const amounts = invoiceAmounts(group.bookings);
+    const grandTotal = amounts.total;
     const grandTotalDH = toDH(grandTotal);
     const allPaid = group.allPaid;
     const sender = group.bookings[0]?.senderInfo || DEFAULT_SENDER;
@@ -971,11 +972,11 @@ function sharePdf(){
     <div class="card">
       <div class="card-title">SERVICES (${group.bookings.length} sessions)</div>
       ${serviceRows}
-      ${tvaRowsHtml(group.totalAmount)}
+      ${tvaRowsHtml(amounts)}
     </div>
 
     <div class="total-box${allPaid ? " paid" : ""}">
-      <div class="total-label">${allPaid ? "TOTAL CHARGED" : "GRAND TOTAL"} (INCL. TVA)</div>
+      <div class="total-label">${allPaid ? "TOTAL CHARGED" : "GRAND TOTAL"}${amounts.hasTva ? " (INCL. TVA)" : ""}</div>
       <div class="total-amount">${fmtAmount(grandTotal)}<span class="currency">&euro;</span></div>
       <div class="total-dh">${grandTotalDH.toLocaleString()} DH</div>
       ${allPaid ? `
@@ -983,7 +984,7 @@ function sharePdf(){
       <div class="total-paid-note">&#10003; ALL PAID</div>
       ` : ""}
     </div>
-    ${TVA_NOTE_HTML}
+    ${tvaNoteHtml(amounts)}
   </div>
 </div>
 </body></html>`;
@@ -1500,7 +1501,6 @@ function sharePdf(){
                           const phone = (group.clientPhone || "").replace(/[^0-9]/g, "");
                           if (!phone) { alert("No phone number for this parent."); return; }
                           // Select all group bookings and send combined WhatsApp
-                          const totalAll = group.totalAmount;
                           const lines: string[] = [
                             group.bookings.length > 1 ? `*Combined Invoice — ${group.bookings.length} bookings*` : `*Invoice #INV-${group.bookings[0].id}*`,
                             `From: ${group.bookings[0]?.senderInfo?.name || DEFAULT_SENDER.name}`,
@@ -1519,7 +1519,7 @@ function sharePdf(){
                             lines.push(`  Amount: ${inv.totalPrice || 0}€`);
                             lines.push(``);
                           }
-                          lines.push(...tvaWhatsAppLines(totalAll, toDH, "Grand Total"));
+                          lines.push(...tvaWhatsAppLines(group.bookings, toDH, "Grand Total"));
                           lines.push(``);
                           lines.push(`Issued by Call a Nanny · callanannycare.com`);
                           window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines.filter(Boolean).join("\n"))}`, "_blank");
@@ -1648,7 +1648,7 @@ function sharePdf(){
         const taxiTotal = invoiceTaxiFee(inv, hoursNum);
         const hasTaxi = taxiTotal > 0;
         const viewDays = calcDayCount(inv.date, inv.endDate);
-        const viewAmounts = withTva(inv.totalPrice || 0);
+        const viewAmounts = invoiceAmounts([inv]);
         return (
           <div className="fixed inset-0 bg-foreground/30 backdrop-blur-sm z-50 flex items-start justify-center p-4 pt-[8vh] overflow-y-auto" onClick={() => setViewInvoice(null)}>
             <div className="w-full max-w-lg bg-card rounded-2xl shadow-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
@@ -1743,23 +1743,25 @@ function sharePdf(){
                         <span className="text-sm font-medium text-amber-700">+{taxiTotal}€</span>
                       </div>
                     )}
+                    {viewAmounts.hasTva && (<>
                     <div className="flex justify-between px-4 py-2.5">
                       <span className="text-sm text-muted-foreground">Subtotal (excl. TVA)</span>
                       <span className="text-sm font-medium text-foreground">{fmtAmount(viewAmounts.subtotal)}€</span>
                     </div>
                     <div className="flex justify-between px-4 py-2.5">
-                      <span className="text-sm text-muted-foreground">{TVA_LABEL}</span>
+                      <span className="text-sm text-muted-foreground">{viewAmounts.tvaLabel}</span>
                       <span className="text-sm font-medium text-foreground">+{fmtAmount(viewAmounts.tva)}€</span>
                     </div>
+                    </>)}
                   </div>
                 </div>
 
                 {/* Total */}
                 <div className={`rounded-xl p-5 text-center ${inv.collectedAt ? "bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200" : "bg-orange-50"}`}>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{inv.collectedAt ? "Total Charged" : "Total Amount"} (incl. TVA)</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{inv.collectedAt ? "Total Charged" : "Total Amount"}{viewAmounts.hasTva && " (incl. TVA)"}</p>
                   <p className="text-3xl font-bold text-foreground">{fmtAmount(viewAmounts.total)} <span className="text-lg text-muted-foreground">€</span></p>
                   <p className="text-sm text-muted-foreground mt-1">{toDH(viewAmounts.total).toLocaleString()} DH</p>
-                  <p className="text-xs text-muted-foreground mt-2">{TVA_NOTE}</p>
+                  {viewAmounts.hasTva && <p className="text-xs text-muted-foreground mt-2">{viewAmounts.note}</p>}
                   {inv.collectedAt && (
                     <p className="text-base font-bold text-green-600 mt-2 tracking-widest">PAID</p>
                   )}

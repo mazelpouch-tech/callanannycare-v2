@@ -41,7 +41,7 @@ const strings = {
     subtotalExclTva: 'Subtotal (excl. TVA)',
     tva: 'TVA (20%)',
     totalInclTva: 'Total Amount (incl. TVA)',
-    tvaNote: 'Amounts paid by wire transfer or credit card are subject to 20% TVA.',
+    tvaNote: 'All amounts are subject to 20% TVA, whatever the payment method.',
     hours: 'hours',
     perHour: '€/hour',
     thankYouService: 'Thank you for choosing Call a Nanny!',
@@ -134,7 +134,7 @@ const strings = {
     subtotalExclTva: 'Sous-total HT',
     tva: 'TVA (20%)',
     totalInclTva: 'Montant Total TTC',
-    tvaNote: 'Les montants réglés par virement ou carte bancaire sont soumis à une TVA de 20%.',
+    tvaNote: 'Tous les montants sont soumis à une TVA de 20%, quel que soit le mode de paiement.',
     hours: 'heures',
     perHour: '€/heure',
     thankYouService: 'Merci d\'avoir choisi Call a Nanny !',
@@ -776,6 +776,7 @@ export interface InvoiceEmailData {
   nannyName: string;
   locale: string;
   billedTo?: string;
+  collectedAt?: string | Date | null;
 }
 
 function formatClockTime(isoString: string): string {
@@ -818,6 +819,8 @@ function calcBookedHoursServer(startTime: string, endTime: string): string {
 
 /** TVA added to invoices; prices are stored excluding it. Keep in sync with src/utils/tva.ts. */
 const TVA_PERCENT = 20;
+/** TVA started on 1 January 2027 (Morocco time). Bookings paid earlier were collected without it. */
+const TVA_START = Date.parse('2027-01-01T00:00:00+01:00');
 
 function fmtAmount(cents: number): string {
   return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
@@ -840,7 +843,8 @@ export async function sendInvoiceEmail(data: InvoiceEmailData): Promise<void> {
     : calculateHours(data.clockIn, data.clockOut);
 
   const subtotalCents = Math.round((Number(data.totalPrice) || 0) * 100);
-  const tvaCents = Math.round((subtotalCents * TVA_PERCENT) / 100);
+  const hasTva = !data.collectedAt || new Date(data.collectedAt).getTime() >= TVA_START;
+  const tvaCents = hasTva ? Math.round((subtotalCents * TVA_PERCENT) / 100) : 0;
 
   const invoiceDate = new Date().toLocaleDateString(locale === 'fr' ? 'fr-FR' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const baseUrl = process.env.SITE_URL || 'https://callanannycare.vercel.app';
@@ -892,16 +896,15 @@ export async function sendInvoiceEmail(data: InvoiceEmailData): Promise<void> {
       ${row(s.hoursWorked, `${bookedHours} ${s.hours}`)}
       ${row(s.children, `${data.childrenCount}`)}
       ${row(s.accommodation, data.hotel || 'N/A')}
-      ${row(s.subtotalExclTva, `${fmtAmount(subtotalCents)}€`)}
-      ${row(s.tva, `${fmtAmount(tvaCents)}€`)}
+      ${hasTva ? row(s.subtotalExclTva, `${fmtAmount(subtotalCents)}€`) + row(s.tva, `${fmtAmount(tvaCents)}€`) : ''}
     </table>
 
     <!-- Total Amount Box -->
     <div style="margin:24px 0;padding:20px;background-color:#fdf3f3;border-radius:12px;text-align:center;">
-      <p style="margin:0 0 4px;color:#666;font-size:13px;text-transform:uppercase;letter-spacing:1px;">${s.totalInclTva}</p>
+      <p style="margin:0 0 4px;color:#666;font-size:13px;text-transform:uppercase;letter-spacing:1px;">${hasTva ? s.totalInclTva : s.totalAmount}</p>
       <p style="margin:0;color:#ca3232;font-size:32px;font-weight:700;">${fmtAmount(subtotalCents + tvaCents)}€</p>
       <p style="margin:8px 0 0;color:#999;font-size:12px;">${s.paymentNote}</p>
-      <p style="margin:4px 0 0;color:#666;font-size:12px;">${s.tvaNote}</p>
+      ${hasTva ? `<p style="margin:4px 0 0;color:#666;font-size:12px;">${s.tvaNote}</p>` : ''}
     </div>
 
     <!-- Book Again CTA -->

@@ -1,18 +1,50 @@
 /**
  * TVA (VAT) on invoices. Booking prices (`totalPrice`) are stored excluding TVA;
- * it is added only when an invoice is rendered.
+ * it is added only when an invoice is rendered, whatever the payment method.
  * Keep in sync with the invoice email in api/_emailTemplates.ts.
  */
 const TVA_PERCENT = 20;
 
-export const TVA_LABEL = `TVA (${TVA_PERCENT}%)`;
-export const TVA_NOTE = `Amounts paid by wire transfer or credit card are subject to ${TVA_PERCENT}% TVA.`;
+/** TVA started on 1 January 2027 (Morocco time). Bookings paid earlier were collected without it. */
+const TVA_START = Date.parse("2027-01-01T00:00:00+01:00");
 
-/** Split an amount excluding TVA into subtotal, TVA and total, rounded to the cent. */
-export function withTva(amount: number): { subtotal: number; tva: number; total: number } {
-  const cents = Math.round((Number(amount) || 0) * 100);
-  const tvaCents = Math.round((cents * TVA_PERCENT) / 100);
-  return { subtotal: cents / 100, tva: tvaCents / 100, total: (cents + tvaCents) / 100 };
+const TVA_NOTE = `All amounts are subject to ${TVA_PERCENT}% TVA, whatever the payment method.`;
+
+interface InvoicedBooking {
+  totalPrice: number;
+  collectedAt: string | null;
+}
+
+interface InvoiceAmounts {
+  subtotal: number;
+  tva: number;
+  total: number;
+  /** False when every booking was paid before TVA started: show no TVA at all. */
+  hasTva: boolean;
+  tvaLabel: string;
+  note: string;
+}
+
+const isSubjectToTva = (b: InvoicedBooking) => !b.collectedAt || Date.parse(b.collectedAt) >= TVA_START;
+
+const sumCents = (bookings: InvoicedBooking[]) =>
+  bookings.reduce((sum, b) => sum + Math.round((Number(b.totalPrice) || 0) * 100), 0);
+
+/** Subtotal, TVA and total for the bookings on one invoice, rounded to the cent. */
+export function invoiceAmounts(bookings: InvoicedBooking[]): InvoiceAmounts {
+  const taxable = bookings.filter(isSubjectToTva);
+  const cents = sumCents(bookings);
+  const taxableCents = sumCents(taxable);
+  const tvaCents = Math.round((taxableCents * TVA_PERCENT) / 100);
+  const mixed = taxable.length > 0 && taxable.length < bookings.length;
+  return {
+    subtotal: cents / 100,
+    tva: tvaCents / 100,
+    total: (cents + tvaCents) / 100,
+    hasTva: taxable.length > 0,
+    tvaLabel: mixed ? `TVA (${TVA_PERCENT}% of ${fmtAmount(taxableCents / 100)}€)` : `TVA (${TVA_PERCENT}%)`,
+    note: mixed ? `${TVA_NOTE} Bookings paid before 1 January 2027 are excluded.` : TVA_NOTE,
+  };
 }
 
 /** Format an amount, showing cents only when there are any: 120 → "120", 52.8 → "52.80". */
@@ -21,28 +53,32 @@ export function fmtAmount(n: number): string {
 }
 
 /** Subtotal + TVA rows for the printable invoices (uses their .card-row styles). */
-export function tvaRowsHtml(amount: number): string {
-  const { subtotal, tva } = withTva(amount);
+export function tvaRowsHtml({ hasTva, subtotal, tva, tvaLabel }: InvoiceAmounts): string {
+  if (!hasTva) return "";
   return `<div class="card-row">
         <span class="card-row-label">Subtotal (excl. TVA)</span>
         <span class="card-row-value">${fmtAmount(subtotal)}&euro;</span>
       </div>
       <div class="card-row">
-        <span class="card-row-label">${TVA_LABEL}</span>
+        <span class="card-row-label">${tvaLabel}</span>
         <span class="card-row-value">+${fmtAmount(tva)}&euro;</span>
       </div>`;
 }
 
 /** TVA notice shown under the total on the printable invoices. */
-export const TVA_NOTE_HTML = `<p style="margin-top:12px;font-size:12px;color:#718096;text-align:center;">${TVA_NOTE}</p>`;
+export function tvaNoteHtml({ hasTva, note }: InvoiceAmounts): string {
+  return hasTva ? `<p style="margin-top:12px;font-size:12px;color:#718096;text-align:center;">${note}</p>` : "";
+}
 
 /** Subtotal, TVA, total and notice lines for WhatsApp invoices. */
-export function tvaWhatsAppLines(amount: number, toDH: (eur: number) => number, totalLabel = "Total"): string[] {
-  const { subtotal, tva, total } = withTva(amount);
+export function tvaWhatsAppLines(bookings: InvoicedBooking[], toDH: (eur: number) => number, totalLabel = "Total"): string[] {
+  const { hasTva, subtotal, tva, total, tvaLabel, note } = invoiceAmounts(bookings);
+  const amount = `${fmtAmount(total)}€ (${toDH(total).toLocaleString()} DH)`;
+  if (!hasTva) return [`*${totalLabel}: ${amount}*`];
   return [
     `Subtotal (excl. TVA): ${fmtAmount(subtotal)}€`,
-    `${TVA_LABEL}: ${fmtAmount(tva)}€`,
-    `*${totalLabel} (incl. TVA): ${fmtAmount(total)}€ (${toDH(total).toLocaleString()} DH)*`,
-    `_${TVA_NOTE}_`,
+    `${tvaLabel}: ${fmtAmount(tva)}€`,
+    `*${totalLabel} (incl. TVA): ${amount}*`,
+    `_${note}_`,
   ];
 }
