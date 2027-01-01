@@ -12,6 +12,7 @@ import { useExchangeRate } from "@/hooks/useExchangeRate";
 import PhoneInput from "../../components/PhoneInput";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
+import { withTva, fmtAmount, tvaRowsHtml, tvaWhatsAppLines, TVA_LABEL, TVA_NOTE, TVA_NOTE_HTML } from "@/utils/tva";
 import { calcTotalBookedHours, calcClientPrice, calcDayCount, parseTimeToHours } from "@/utils/shiftHelpers";
 
 const SERVICE_RATE = 10; // €/hr — client rate (same as booking page)
@@ -190,8 +191,6 @@ export default function AdminInvoices() {
       ? calcTotalBookedHours(inv.startTime, inv.endTime, inv.extraTimes, inv.date, inv.endDate)
       : 0;
     const hours = bookedH > 0 ? bookedH.toFixed(1) : calcWorkedHours(inv.clockIn, inv.clockOut);
-    const total = inv.totalPrice || 0;
-    const totalDH = toDH(total);
     const dateStr = invoiceDateLabel(inv);
     const msg = [
       `*Invoice #INV-${inv.id}*`,
@@ -204,7 +203,7 @@ export default function AdminInvoices() {
       `Service Hours: ${hours}h`,
       `Children: ${inv.childrenCount || 1}${inv.childrenAges ? ` (${inv.childrenAges})` : ""}`,
       ``,
-      `*Total: ${total}€ (${totalDH.toLocaleString()} DH)*`,
+      ...tvaWhatsAppLines(inv.totalPrice || 0, toDH),
       inv.collectedAt ? `Status: PAID` : ``,
       ``,
       `Issued by Call a Nanny · callanannycare.com`,
@@ -459,7 +458,6 @@ export default function AdminInvoices() {
     }
     for (const [phone, invs] of byPhone) {
       const totalAll = invs.reduce((s, i) => s + (i.totalPrice || 0), 0);
-      const totalDH = toDH(totalAll);
       const lines: string[] = [
         invs.length > 1 ? `*Combined Invoice — ${invs.length} bookings*` : `*Invoice #INV-${invs[0].id}*`,
         `From: ${invs[0]?.senderInfo?.name || DEFAULT_SENDER.name}`,
@@ -477,7 +475,7 @@ export default function AdminInvoices() {
         lines.push(`  Amount: ${inv.totalPrice || 0}€`);
         lines.push(``);
       }
-      lines.push(`*Grand Total: ${totalAll}€ (${totalDH.toLocaleString()} DH)*`);
+      lines.push(...tvaWhatsAppLines(totalAll, toDH, "Grand Total"));
       lines.push(``);
       lines.push(`Issued by Call a Nanny · callanannycare.com`);
       const msg = lines.filter(Boolean).join("\n");
@@ -675,7 +673,7 @@ export default function AdminInvoices() {
     const hasTaxi = taxiTotal > 0;
     const dayCount = calcDayCount(inv.date, inv.endDate);
     const dateStr = invoiceDateLabel(inv);
-    const total = inv.totalPrice || 0;
+    const { total } = withTva(inv.totalPrice || 0);
     const totalDH = toDH(total);
     const isPaid = !!inv.collectedAt;
     const sender = inv.senderInfo || DEFAULT_SENDER;
@@ -816,16 +814,17 @@ function sharePdf(){
         <span class="card-row-label"><span class="icon">&#128663;</span> Evening supplement (7 PM &ndash; 7 AM)${dayCount > 1 ? ` &times; ${dayCount} days` : ""}</span>
         <span class="card-row-value">+${taxiTotal}&euro;</span>
       </div>` : ""}
+      ${tvaRowsHtml(inv.totalPrice || 0)}
     </div>
 
     <div class="total-box${isPaid ? " paid" : ""}">
-      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"}</div>
-      <div class="total-amount">${total}<span class="currency">&euro;</span></div>
+      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"} (INCL. TVA)</div>
+      <div class="total-amount">${fmtAmount(total)}<span class="currency">&euro;</span></div>
       <div class="total-dh">${totalDH.toLocaleString()} DH</div>
       ${isPaid ? `
       <div style="border-top:1px solid rgba(255,255,255,0.3);margin:10px 0 6px;"></div>
       <div style="display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,0.85);padding:4px 0;">
-        <span>Amount Paid</span><span style="font-weight:700;">${total}&euro;</span>
+        <span>Amount Paid</span><span style="font-weight:700;">${fmtAmount(total)}&euro;</span>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:15px;color:#fff;font-weight:800;padding:4px 0;">
         <span>Balance Due</span><span>0&euro;</span>
@@ -833,6 +832,7 @@ function sharePdf(){
       <div class="total-paid-note">&#10003; PAID</div>
       ` : ""}
     </div>
+    ${TVA_NOTE_HTML}
   </div>
 </div>
 </body></html>`;
@@ -841,7 +841,7 @@ function sharePdf(){
   };
 
   const downloadCombinedPDF = (group: ParentGroup) => {
-    const grandTotal = group.totalAmount;
+    const { total: grandTotal } = withTva(group.totalAmount);
     const grandTotalDH = toDH(grandTotal);
     const allPaid = group.allPaid;
     const sender = group.bookings[0]?.senderInfo || DEFAULT_SENDER;
@@ -971,17 +971,19 @@ function sharePdf(){
     <div class="card">
       <div class="card-title">SERVICES (${group.bookings.length} sessions)</div>
       ${serviceRows}
+      ${tvaRowsHtml(group.totalAmount)}
     </div>
 
     <div class="total-box${allPaid ? " paid" : ""}">
-      <div class="total-label">${allPaid ? "TOTAL CHARGED" : "GRAND TOTAL"}</div>
-      <div class="total-amount">${grandTotal.toLocaleString()}<span class="currency">&euro;</span></div>
+      <div class="total-label">${allPaid ? "TOTAL CHARGED" : "GRAND TOTAL"} (INCL. TVA)</div>
+      <div class="total-amount">${fmtAmount(grandTotal)}<span class="currency">&euro;</span></div>
       <div class="total-dh">${grandTotalDH.toLocaleString()} DH</div>
       ${allPaid ? `
       <div style="border-top:1px solid rgba(255,255,255,0.3);margin:10px 0 6px;"></div>
       <div class="total-paid-note">&#10003; ALL PAID</div>
       ` : ""}
     </div>
+    ${TVA_NOTE_HTML}
   </div>
 </div>
 </body></html>`;
@@ -1499,7 +1501,6 @@ function sharePdf(){
                           if (!phone) { alert("No phone number for this parent."); return; }
                           // Select all group bookings and send combined WhatsApp
                           const totalAll = group.totalAmount;
-                          const totalDH = toDH(totalAll);
                           const lines: string[] = [
                             group.bookings.length > 1 ? `*Combined Invoice — ${group.bookings.length} bookings*` : `*Invoice #INV-${group.bookings[0].id}*`,
                             `From: ${group.bookings[0]?.senderInfo?.name || DEFAULT_SENDER.name}`,
@@ -1518,7 +1519,7 @@ function sharePdf(){
                             lines.push(`  Amount: ${inv.totalPrice || 0}€`);
                             lines.push(``);
                           }
-                          lines.push(`*Grand Total: ${totalAll}€ (${totalDH.toLocaleString()} DH)*`);
+                          lines.push(...tvaWhatsAppLines(totalAll, toDH, "Grand Total"));
                           lines.push(``);
                           lines.push(`Issued by Call a Nanny · callanannycare.com`);
                           window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines.filter(Boolean).join("\n"))}`, "_blank");
@@ -1647,6 +1648,7 @@ function sharePdf(){
         const taxiTotal = invoiceTaxiFee(inv, hoursNum);
         const hasTaxi = taxiTotal > 0;
         const viewDays = calcDayCount(inv.date, inv.endDate);
+        const viewAmounts = withTva(inv.totalPrice || 0);
         return (
           <div className="fixed inset-0 bg-foreground/30 backdrop-blur-sm z-50 flex items-start justify-center p-4 pt-[8vh] overflow-y-auto" onClick={() => setViewInvoice(null)}>
             <div className="w-full max-w-lg bg-card rounded-2xl shadow-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
@@ -1741,14 +1743,23 @@ function sharePdf(){
                         <span className="text-sm font-medium text-amber-700">+{taxiTotal}€</span>
                       </div>
                     )}
+                    <div className="flex justify-between px-4 py-2.5">
+                      <span className="text-sm text-muted-foreground">Subtotal (excl. TVA)</span>
+                      <span className="text-sm font-medium text-foreground">{fmtAmount(viewAmounts.subtotal)}€</span>
+                    </div>
+                    <div className="flex justify-between px-4 py-2.5">
+                      <span className="text-sm text-muted-foreground">{TVA_LABEL}</span>
+                      <span className="text-sm font-medium text-foreground">+{fmtAmount(viewAmounts.tva)}€</span>
+                    </div>
                   </div>
                 </div>
 
                 {/* Total */}
                 <div className={`rounded-xl p-5 text-center ${inv.collectedAt ? "bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200" : "bg-orange-50"}`}>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{inv.collectedAt ? "Total Charged" : "Total Amount"}</p>
-                  <p className="text-3xl font-bold text-foreground">{(inv.totalPrice || 0).toLocaleString()} <span className="text-lg text-muted-foreground">€</span></p>
-                  <p className="text-sm text-muted-foreground mt-1">{toDH(inv.totalPrice || 0).toLocaleString()} DH</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{inv.collectedAt ? "Total Charged" : "Total Amount"} (incl. TVA)</p>
+                  <p className="text-3xl font-bold text-foreground">{fmtAmount(viewAmounts.total)} <span className="text-lg text-muted-foreground">€</span></p>
+                  <p className="text-sm text-muted-foreground mt-1">{toDH(viewAmounts.total).toLocaleString()} DH</p>
+                  <p className="text-xs text-muted-foreground mt-2">{TVA_NOTE}</p>
                   {inv.collectedAt && (
                     <p className="text-base font-bold text-green-600 mt-2 tracking-widest">PAID</p>
                   )}
@@ -2073,7 +2084,7 @@ function sharePdf(){
                         </div>
                       )}
                       <div className="flex items-center justify-between font-bold border-t border-blue-200 pt-1 mt-1">
-                        <span>Total</span>
+                        <span>Total (excl. TVA)</span>
                         <span>{total}€ <span className="font-normal text-blue-600/70">({toDH(total).toLocaleString()} DH)</span></span>
                       </div>
                     </div>
@@ -2116,7 +2127,7 @@ function sharePdf(){
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Total (€) *</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Excl. TVA (€) *</label>
                   <input
                     type="number"
                     min={0}

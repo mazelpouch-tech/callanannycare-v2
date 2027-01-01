@@ -22,6 +22,7 @@ import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { calcTotalBookedHours, calcClientPrice, parseTimeToHours } from "@/utils/shiftHelpers";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
+import { withTva, fmtAmount, tvaRowsHtml, tvaWhatsAppLines, TVA_NOTE_HTML } from "@/utils/tva";
 
 interface ParentSummary {
   key: string;
@@ -258,8 +259,6 @@ export default function SupervisorParents() {
     const activeBookings = [...p.bookings]
       .filter((b) => b.status !== "cancelled")
       .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-    const total = p.totalPrice;
-    const totalDH = toDH(total);
     const isPaid = p.unpaidCount === 0 && p.paidCount > 0;
 
     const bookingLines = activeBookings.map((b) => {
@@ -276,7 +275,7 @@ export default function SupervisorParents() {
       `*Booking Details*`,
       bookingLines,
       ``,
-      `*Total: ${total}€ (${totalDH.toLocaleString()} DH)*`,
+      ...tvaWhatsAppLines(p.totalPrice, toDH),
       `Bookings: ${activeBookings.length} · Hours: ${p.totalHours.toFixed(1)}h`,
       isPaid ? `Status: PAID` : ``,
       ``,
@@ -325,11 +324,11 @@ export default function SupervisorParents() {
       return row;
     }).join("");
 
-    const total = p.totalPrice;
+    const { subtotal, total } = withTva(p.totalPrice);
     const totalDH = toDH(total);
     const invoiceDate = format(new Date(), "dd MMMM yyyy");
     const pdfTotalTaxi = activeBookings.reduce((sum, b) => sum + taxiFeeForBooking(b), 0);
-    const pdfTotalService = total - pdfTotalTaxi;
+    const pdfTotalService = subtotal - pdfTotalTaxi;
 
     const isPaid = p.unpaidCount === 0 && p.paidCount > 0;
 
@@ -474,16 +473,17 @@ function sharePdf(){
         <span class="card-row-label"><span class="icon">&#128663;</span> Evening supplements</span>
         <span class="card-row-value">+${pdfTotalTaxi}&euro;</span>
       </div>` : ""}
+      ${tvaRowsHtml(p.totalPrice)}
     </div>
 
     <div class="total-box${isPaid ? " paid" : ""}">
-      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"}</div>
-      <div class="total-amount">${total}<span class="currency">&euro;</span></div>
+      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"} (INCL. TVA)</div>
+      <div class="total-amount">${fmtAmount(total)}<span class="currency">&euro;</span></div>
       <div class="total-dh">${totalDH.toLocaleString()} DH</div>
       ${isPaid ? `
       <div style="border-top:1px solid rgba(255,255,255,0.3);margin:10px 0 6px;"></div>
       <div style="display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,0.85);padding:4px 0;">
-        <span>Amount Paid</span><span style="font-weight:700;">${total}&euro;</span>
+        <span>Amount Paid</span><span style="font-weight:700;">${fmtAmount(total)}&euro;</span>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:15px;color:#fff;font-weight:800;padding:4px 0;">
         <span>Balance Due</span><span>0&euro;</span>
@@ -491,6 +491,7 @@ function sharePdf(){
       <div class="total-paid-note">&#10003; PAID</div>
       ` : ""}
     </div>
+    ${TVA_NOTE_HTML}
   </div>
 </div>
 </body></html>`;
