@@ -33,7 +33,7 @@ import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { calcTotalBookedHours, calcClientPrice, getSaturdayPeriod, formatPeriodLabel, toDateStr, parseTimeToHours } from "@/utils/shiftHelpers";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
-import { withTva, fmtAmount, tvaRowsHtml, tvaWhatsAppLines, TVA_LABEL, TVA_NOTE, TVA_NOTE_HTML } from "@/utils/tva";
+import { invoiceAmounts, fmtAmount, tvaRowsHtml, tvaNoteHtml, tvaWhatsAppLines } from "@/utils/tva";
 
 interface ParentSummary {
   key: string;
@@ -437,7 +437,7 @@ export default function AdminParents() {
       `*Booking Details*`,
       bookingLines,
       ``,
-      ...tvaWhatsAppLines(p.totalPrice, toDH),
+      ...tvaWhatsAppLines(activeBookings, toDH),
       `Bookings: ${activeBookings.length} · Hours: ${p.totalHours.toFixed(1)}h`,
       isPaid ? `Status: PAID` : ``,
       ``,
@@ -493,7 +493,7 @@ export default function AdminParents() {
       `Hours: ${hours.toFixed(1)}h`,
       `Children: ${b.childrenCount || 1}${b.childrenAges ? ` (${b.childrenAges})` : ""}`,
       ``,
-      ...tvaWhatsAppLines(b.totalPrice || 0, toDH),
+      ...tvaWhatsAppLines([b], toDH),
       b.collectedAt ? `Status: PAID` : ``,
       ``,
       `Issued by Call a Nanny · callanannycare.com`,
@@ -556,7 +556,8 @@ export default function AdminParents() {
       return row;
     }).join("");
 
-    const { subtotal, total } = withTva(p.totalPrice);
+    const amounts = invoiceAmounts(activeBookings);
+    const { subtotal, total } = amounts;
     const totalDH = toDH(total);
     const invoiceDate = format(new Date(), "dd MMMM yyyy");
     const pdfTotalTaxi = activeBookings.reduce((sum, b) => sum + taxiFeeForBooking(b), 0);
@@ -705,11 +706,11 @@ function sharePdf(){
         <span class="card-row-label"><span class="icon">&#128663;</span> Evening supplements</span>
         <span class="card-row-value">+${pdfTotalTaxi}&euro;</span>
       </div>` : ""}
-      ${tvaRowsHtml(p.totalPrice)}
+      ${tvaRowsHtml(amounts)}
     </div>
 
     <div class="total-box${isPaid ? " paid" : ""}">
-      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"} (INCL. TVA)</div>
+      <div class="total-label">${isPaid ? "TOTAL CHARGED" : "TOTAL AMOUNT"}${amounts.hasTva ? " (INCL. TVA)" : ""}</div>
       <div class="total-amount">${fmtAmount(total)}<span class="currency">&euro;</span></div>
       <div class="total-dh">${totalDH.toLocaleString()} DH</div>
       ${isPaid ? `
@@ -723,7 +724,7 @@ function sharePdf(){
       <div class="total-paid-note">&#10003; PAID</div>
       ` : ""}
     </div>
-    ${TVA_NOTE_HTML}
+    ${tvaNoteHtml(amounts)}
   </div>
 </div>
 </body></html>`;
@@ -1655,7 +1656,7 @@ function sharePdf(){
         const activeBookings = [...p.bookings]
           .filter((b) => b.status !== "cancelled")
           .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-        const amounts = withTva(p.totalPrice);
+        const amounts = invoiceAmounts(activeBookings);
         const totalDH = toDH(amounts.total);
         const isPaid = p.unpaidCount === 0 && p.paidCount > 0;
         const totalTaxi = activeBookings.reduce((sum, b) => sum + taxiFeeForBooking(b), 0);
@@ -1799,23 +1800,25 @@ function sharePdf(){
                         <span className="text-sm font-medium text-amber-700">+{totalTaxi}€</span>
                       </div>
                     )}
+                    {amounts.hasTva && (<>
                     <div className="flex justify-between px-4 py-2.5">
                       <span className="text-sm text-muted-foreground">Subtotal (excl. TVA)</span>
                       <span className="text-sm font-medium text-foreground">{fmtAmount(amounts.subtotal)}€</span>
                     </div>
                     <div className="flex justify-between px-4 py-2.5">
-                      <span className="text-sm text-muted-foreground">{TVA_LABEL}</span>
+                      <span className="text-sm text-muted-foreground">{amounts.tvaLabel}</span>
                       <span className="text-sm font-medium text-foreground">+{fmtAmount(amounts.tva)}€</span>
                     </div>
+                    </>)}
                   </div>
                 </div>
 
                 {/* Total */}
                 <div className={`rounded-xl p-5 text-center ${isPaid ? "bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200" : "bg-orange-50"}`}>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{isPaid ? "Total Charged" : "Total Amount"} (incl. TVA)</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{isPaid ? "Total Charged" : "Total Amount"}{amounts.hasTva && " (incl. TVA)"}</p>
                   <p className="text-3xl font-bold text-foreground">{fmtAmount(amounts.total)} <span className="text-lg text-muted-foreground">€</span></p>
                   <p className="text-sm text-muted-foreground mt-1">{totalDH.toLocaleString()} DH</p>
-                  <p className="text-xs text-muted-foreground mt-2">{TVA_NOTE}</p>
+                  {amounts.hasTva && <p className="text-xs text-muted-foreground mt-2">{amounts.note}</p>}
                   {isPaid && (
                     <p className="text-base font-bold text-green-600 mt-2 tracking-widest">PAID</p>
                   )}

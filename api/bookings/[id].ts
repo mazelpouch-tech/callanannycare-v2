@@ -878,6 +878,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             nannyName: nannyName2,
             locale: result[0].locale || 'en',
             billedTo: result[0].billed_to || '',
+            collectedAt: result[0].collected_at,
           });
         } catch (resendError: unknown) {
           console.error('Resend invoice email failed:', resendError);
