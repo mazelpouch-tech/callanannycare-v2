@@ -40,6 +40,7 @@ const strings = {
     totalAmount: 'Total Amount',
     subtotalExclTva: 'Subtotal (excl. TVA)',
     tva: 'TVA (20%)',
+    plusTva: '+ 20% TVA',
     totalInclTva: 'Total Amount (incl. TVA)',
     tvaNote: 'All amounts are subject to 20% TVA, whatever the payment method.',
     hours: 'hours',
@@ -90,7 +91,7 @@ const strings = {
     termsTitle: 'General Terms & Conditions',
     termsIntro: 'By confirming this booking, you acknowledge that you have read and accepted our General Terms & Conditions. Here are the key points:',
     termsMinBooking: 'Minimum booking of 3 hours required',
-    termsPayment: 'Payment due at end of stay (€10/hr per nanny, payable in EUR or MAD)',
+    termsPayment: 'Payment due at end of stay (€10/hr per nanny + 20% TVA, payable in EUR or MAD)',
     termsTaxi: 'Services starting after 7:00 PM include a €10 evening supplement',
     termsCancellation: 'Free cancellation up to 24 hours before service; cancellations within 24 hours will be charged',
     termsReduction: 'Booked hours must be honoured: reducing hours is billed at the original booking unless notified at least 12 hours before the shift',
@@ -133,6 +134,7 @@ const strings = {
     totalAmount: 'Montant Total',
     subtotalExclTva: 'Sous-total HT',
     tva: 'TVA (20%)',
+    plusTva: '+ 20% de TVA',
     totalInclTva: 'Montant Total TTC',
     tvaNote: 'Tous les montants sont soumis à une TVA de 20%, quel que soit le mode de paiement.',
     hours: 'heures',
@@ -183,7 +185,7 @@ const strings = {
     termsTitle: 'Conditions Générales',
     termsIntro: 'En confirmant cette réservation, vous reconnaissez avoir lu et accepté nos Conditions Générales. Voici les points essentiels :',
     termsMinBooking: 'Réservation minimum de 3 heures requise',
-    termsPayment: 'Paiement dû en fin de séjour (10€/h par nounou, payable en EUR ou MAD)',
+    termsPayment: 'Paiement dû en fin de séjour (10€/h par nounou + 20% de TVA, payable en EUR ou MAD)',
     termsTaxi: 'Les services commençant après 19h00 incluent un supplément soirée de 10€',
     termsCancellation: 'Annulation gratuite jusqu\'à 24h avant le service ; annulation dans les 24h facturée',
     termsReduction: 'Les heures réservées doivent être honorées : toute réduction d\'heures est facturée sur la réservation initiale, sauf avis au moins 12h avant la prestation',
@@ -311,7 +313,7 @@ export async function sendConfirmationEmail(data: ConfirmationEmailData): Promis
       ${row(s.timeSlot, data.startTime && data.endTime ? `${data.startTime} - ${data.endTime}` : data.startTime)}
       ${row(s.accommodation, data.hotel || 'N/A')}
       ${row(s.children, `${data.childrenCount}`)}
-      ${row(s.totalPrice, `<strong style="color:#ca3232;font-size:16px;">${data.totalPrice}€</strong>`)}
+      ${row(s.totalPrice, `<strong style="color:#ca3232;font-size:16px;">${data.totalPrice}€</strong> ${s.plusTva}`)}
     </table>
 
     <!-- What happens next -->
@@ -419,7 +421,7 @@ export async function sendMultiDayConfirmationEmail(data: MultiDayConfirmationEm
       ${dayRows}
       <tr style="background-color:#fdf3f3;">
         <td colspan="2" style="padding:12px;color:#1a1a1a;font-size:15px;font-weight:700;">${s.grandTotal}</td>
-        <td style="padding:12px;color:#ca3232;font-size:18px;font-weight:700;text-align:right;">${data.grandTotal}€</td>
+        <td style="padding:12px;color:#ca3232;font-size:18px;font-weight:700;text-align:right;">${data.grandTotal}€<br><span style="color:#666;font-size:12px;font-weight:400;">${s.plusTva}</span></td>
       </tr>
     </table>
 
@@ -1103,7 +1105,7 @@ export async function sendNannyConfirmedEmail(data: NannyConfirmedEmailData): Pr
       ${row(s.timeSlot, `${data.startTime} - ${data.endTime}`)}
       ${row(s.accommodation, data.hotel || 'N/A')}
       ${row(s.children, `${data.childrenCount}${data.childrenAges ? ' (' + data.childrenAges + ')' : ''}`)}
-      ${row(s.totalPrice, `<strong style="color:#ca3232;font-size:16px;">${data.totalPrice}&euro;</strong>`)}
+      ${row(s.totalPrice, `<strong style="color:#ca3232;font-size:16px;">${data.totalPrice}&euro;</strong> ${s.plusTva}`)}
     </table>
 
     <!-- Track CTA -->

@@ -1,4 +1,5 @@
 import { INVOICE_LOGO_BASE64 } from "./invoicePdf";
+import { quoteAmounts, fmtAmount, tvaRowsHtml } from "./tva";
 
 export interface QuotePdfData {
   parentName?: string;
@@ -42,7 +43,8 @@ function buildQuoteHtml(data: QuotePdfData): { html: string; ref: string } {
   const totalHours = data.days * data.hoursPerDay;
   const baseCost = data.rate * totalHours;
   const taxiTotal = data.isEvening ? data.taxiFee * data.days : 0;
-  const total = baseCost + taxiTotal;
+  const amounts = quoteAmounts(baseCost + taxiTotal);
+  const { total } = amounts;
   const totalDH = data.exchangeRate ? Math.round(total * data.exchangeRate) : null;
   const validDays = 7;
 
@@ -236,11 +238,12 @@ function sharePdf(){
         <span class="card-row-label"><span class="icon">&#128663;</span> Evening supplement (${data.taxiFee}&euro; &times; ${data.days} day${data.days > 1 ? "s" : ""})</span>
         <span class="card-row-value">+${taxiTotal}&euro;</span>
       </div>` : ""}
+      ${tvaRowsHtml(amounts)}
     </div>
 
     <div class="total-box">
-      <div class="total-label">ESTIMATED TOTAL</div>
-      <div class="total-amount">${total}<span class="currency">&euro;</span></div>
+      <div class="total-label">ESTIMATED TOTAL (INCL. TVA)</div>
+      <div class="total-amount">${fmtAmount(total)}<span class="currency">&euro;</span></div>
       ${totalDH !== null ? `<div class="total-dh">&asymp; ${totalDH.toLocaleString()} DH</div>` : ""}
     </div>
 

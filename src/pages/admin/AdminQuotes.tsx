@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Calculator, Copy, Check, Moon, Sun, Plus, Minus, FileDown, Share2, CheckCircle, RotateCcw } from "lucide-react";
 import { downloadQuotePdf, shareQuotePdf, generateQuoteRef } from "@/utils/quotePdf";
 import type { QuotePdfData } from "@/utils/quotePdf";
+import { quoteAmounts, fmtAmount } from "@/utils/tva";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 
 const RATE = 10; // EUR per hour
@@ -22,7 +23,8 @@ export default function AdminQuotes() {
   const totalHours = hoursPerDay * days;
   const baseCost = RATE * totalHours;
   const taxiTotal = isEvening ? TAXI_FEE * days : 0;
-  const totalPrice = baseCost + taxiTotal;
+  const amounts = quoteAmounts(baseCost + taxiTotal);
+  const totalPrice = amounts.total;
   const totalDH = toDH(totalPrice);
 
   const quoteText = [
@@ -36,7 +38,9 @@ export default function AdminQuotes() {
     `Rate: ${RATE}€/hour`,
     ...(isEvening ? [`Evening supplement: ${TAXI_FEE}€/day x ${days} day${days > 1 ? "s" : ""} = ${taxiTotal}€`] : []),
     ``,
-    `Total: ${totalPrice}€ (${totalDH.toLocaleString()} DH)`,
+    `Subtotal (excl. TVA): ${fmtAmount(amounts.subtotal)}€`,
+    `${amounts.tvaLabel}: ${fmtAmount(amounts.tva)}€`,
+    `Total (incl. TVA): ${fmtAmount(totalPrice)}€ (${totalDH.toLocaleString()} DH)`,
     ...(notes ? [``, `Notes: ${notes}`] : []),
     ``,
     `---`,
@@ -219,14 +223,18 @@ export default function AdminQuotes() {
               <span className="font-medium">{taxiTotal}€</span>
             </div>
           )}
+          <div className="flex justify-between">
+            <span className="text-gray-600">{amounts.tvaLabel}</span>
+            <span className="font-medium">{fmtAmount(amounts.tva)}€</span>
+          </div>
         </div>
 
         <hr className="border-primary/20" />
 
         <div className="flex justify-between items-center text-xl font-bold">
-          <span>Total</span>
+          <span>Total (incl. TVA)</span>
           <div className="text-right">
-            <span className="text-primary">{totalPrice}€</span>
+            <span className="text-primary">{fmtAmount(totalPrice)}€</span>
             <p className="text-xs font-normal text-gray-500">{totalDH.toLocaleString()} DH</p>
           </div>
         </div>

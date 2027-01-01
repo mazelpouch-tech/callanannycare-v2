@@ -226,7 +226,7 @@ export const parentBooking = <T extends object>(b: T) => pick(b, [
   'id', 'nanny_id', 'nanny_name', 'nanny_image', 'client_name', 'client_email', 'client_phone', 'hotel',
   'date', 'end_date', 'start_time', 'end_time', 'extra_dates', 'extra_times', 'plan', 'children_count',
   'children_ages', 'notes', 'total_price', 'status', 'locale', 'created_at', 'clock_in', 'clock_out',
-  'cancelled_at', 'cancellation_reason', 'cancelled_by',
+  'cancelled_at', 'cancellation_reason', 'cancelled_by', 'collected_at',
 ]);
 
 /** Fields a parent may change on their own booking. */

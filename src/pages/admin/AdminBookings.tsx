@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef, Fragment } from "react";
 import { authFetch } from "../../utils/session";
+import { priceWithTvaMention } from "@/utils/tva";
 import { useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -725,7 +726,7 @@ export default function AdminBookings() {
   const buildParentTemplates = (b: Booking) => {
     const time = b.startTime && b.endTime ? `${b.startTime}–${b.endTime}` : b.startTime || "";
     const loc = b.hotel || "your location";
-    const price = b.totalPrice ? `${b.totalPrice}€` : "";
+    const price = b.totalPrice ? priceWithTvaMention([b]) : "";
     return [
       {
         emoji: "✅", label: "Confirmation",
@@ -1218,7 +1219,7 @@ export default function AdminBookings() {
       ),
       ``,
       `─────────────────`,
-      `💰 *Total : ${clientHistoryStats.activeTotal}€*`,
+      `💰 *Total : ${priceWithTvaMention(activeBookings)}*`,
       ``,
       `Merci de votre confiance ! / Thank you for choosing us!`,
       `💕 Call a Nanny — Marrakech`,

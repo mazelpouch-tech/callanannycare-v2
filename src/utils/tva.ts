@@ -15,6 +15,9 @@ interface InvoicedBooking {
   collectedAt: string | null;
 }
 
+/** An amount not invoiced yet (quotes, new bookings): TVA always applies. */
+export const quoteAmounts = (amount: number) => invoiceAmounts([{ totalPrice: amount, collectedAt: null }]);
+
 interface InvoiceAmounts {
   subtotal: number;
   tva: number;
@@ -50,6 +53,20 @@ export function invoiceAmounts(bookings: InvoicedBooking[]): InvoiceAmounts {
 /** Format an amount, showing cents only when there are any: 120 → "120", 52.8 → "52.80". */
 export function fmtAmount(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
+}
+
+/** "+ 20% TVA" mention for prices shown before the invoice; empty if the booking was paid before TVA started. */
+export function tvaMention(collectedAt: string | null, locale: "en" | "fr" = "en"): string {
+  if (!isSubjectToTva({ totalPrice: 0, collectedAt })) return "";
+  return locale === "fr" ? `+ ${TVA_PERCENT}% de TVA` : `+ ${TVA_PERCENT}% TVA`;
+}
+
+/** Price of one or more bookings for client messages, e.g. "100€ + 20% TVA". */
+export function priceWithTvaMention(bookings: InvoicedBooking[]): string {
+  const { subtotal, hasTva, tvaLabel } = invoiceAmounts(bookings);
+  const price = `${fmtAmount(subtotal)}€`;
+  if (!hasTva) return price;
+  return tvaLabel === `TVA (${TVA_PERCENT}%)` ? `${price} + ${TVA_PERCENT}% TVA` : `${price} + ${tvaLabel}`;
 }
 
 /** Subtotal + TVA rows for the printable invoices (uses their .card-row styles). */

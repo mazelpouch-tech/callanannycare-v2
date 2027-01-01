@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
+import { tvaMention } from "@/utils/tva";
 import {
   format,
   addMonths,
@@ -708,7 +709,7 @@ export default function RebookBooking() {
                 )}
                 <div className="border-t border-orange-200/60 pt-2 flex items-center justify-between">
                   <span className="text-sm font-bold text-gray-900">{s.total}</span>
-                  <span className="text-xl font-bold text-gray-900">{totalPrice.toLocaleString()}€</span>
+                  <span className="text-xl font-bold text-gray-900">{totalPrice.toLocaleString()}€<span className="ml-1 text-xs font-medium text-gray-500">{tvaMention(null, locale)}</span></span>
                 </div>
               </div>
             )}
@@ -774,7 +775,7 @@ export default function RebookBooking() {
                   {TIME_SLOTS.find((sl) => sl.value === startTime)?.label || startTime} -{" "}
                   {TIME_SLOTS.find((sl) => sl.value === endTime)?.label || endTime}
                 </span>
-                <span className="text-sm font-bold text-orange-600">{totalPrice.toLocaleString()}€</span>
+                <span className="text-sm font-bold text-orange-600">{totalPrice.toLocaleString()}€<span className="ml-1 text-xs font-medium text-gray-500">{tvaMention(null, locale)}</span></span>
               </div>
             </div>
 
