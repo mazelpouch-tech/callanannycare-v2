@@ -9,6 +9,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
+import { tvaMention } from "@/utils/tva";
 import { calcClientPrice, calcTotalBookedHours, parseExtraTimes, parseTimeToHours, TIME_SLOTS } from "@/utils/shiftHelpers";
 
 const API = import.meta.env.VITE_API_URL || "";
@@ -24,6 +25,7 @@ interface BookingData {
   start_time: string;
   end_time: string;
   total_price: number;
+  collected_at?: string | null;
   extra_times: string | null;
   status: string;
   nanny_name: string;
@@ -318,7 +320,7 @@ export default function ExtendBooking() {
                   </span>
                   <ArrowRight className="w-3 h-3 text-gray-300" />
                   <span className="text-sm font-semibold text-gray-900">
-                    {booking.total_price?.toLocaleString()}€
+                    {booking.total_price?.toLocaleString()}€<span className="ml-1 text-xs font-medium text-gray-500">{tvaMention(booking.collected_at ?? null, locale)}</span>
                   </span>
                 </div>
               </div>
@@ -363,13 +365,13 @@ export default function ExtendBooking() {
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-500">{s.additionalCost}</span>
                     <span className="font-semibold text-orange-600">
-                      +{extension.additionalCost.toLocaleString()}€
+                      +{extension.additionalCost.toLocaleString()}€<span className="ml-1 text-xs font-medium text-gray-500">{tvaMention(booking.collected_at ?? null, locale)}</span>
                     </span>
                   </div>
                   <div className="border-t border-orange-200/60 pt-2 flex items-center justify-between">
                     <span className="text-sm font-medium text-gray-900">{s.newTotal}</span>
                     <span className="text-lg font-bold text-gray-900">
-                      {extension.newTotalPrice.toLocaleString()}€
+                      {extension.newTotalPrice.toLocaleString()}€<span className="ml-1 text-xs font-medium text-gray-500">{tvaMention(booking.collected_at ?? null, locale)}</span>
                     </span>
                   </div>
                   <p className="text-xs text-gray-400 text-center mt-1">
@@ -430,7 +432,7 @@ export default function ExtendBooking() {
                 </span>
                 <ArrowRight className="w-3 h-3 text-gray-300" />
                 <span className="text-sm font-bold text-orange-600">
-                  {booking.total_price?.toLocaleString()}€
+                  {booking.total_price?.toLocaleString()}€<span className="ml-1 text-xs font-medium text-gray-500">{tvaMention(booking.collected_at ?? null, locale)}</span>
                 </span>
               </div>
             </div>

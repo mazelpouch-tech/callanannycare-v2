@@ -20,6 +20,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
+import { tvaMention } from "@/utils/tva";
 import { calcClientPrice, parseExtraTimes } from "@/utils/shiftHelpers";
 
 const API = import.meta.env.VITE_API_URL || "";
@@ -35,6 +36,7 @@ interface BookingData {
   start_time: string;
   end_time: string;
   total_price: number;
+  collected_at?: string | null;
   status: string;
   nanny_id: number | null;
   nanny_name: string | null;
@@ -619,7 +621,7 @@ export default function BookingStatus() {
                 <div className="flex items-center gap-3 px-5 py-3">
                   <span className="w-4 h-4 flex items-center justify-center text-orange-400 flex-shrink-0 font-bold text-xs">€</span>
                   <span className="text-xs text-gray-500 w-20">{s.totalLabel}</span>
-                  <span className="text-sm font-bold text-orange-600">{booking.total_price?.toLocaleString()}€</span>
+                  <span className="text-sm font-bold text-orange-600">{booking.total_price?.toLocaleString()}€<span className="ml-1 text-xs font-medium text-gray-500">{tvaMention(booking.collected_at ?? null, locale)}</span></span>
                 </div>
                 {booking.notes && (
                   <div className="flex items-start gap-3 px-5 py-3">

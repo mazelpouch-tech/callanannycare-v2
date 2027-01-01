@@ -502,7 +502,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                   `🕐 *Heure / Time :* ${result[0].start_time} - ${result[0].end_time || ''}`,
                   `🏨 *Lieu / Location :* ${result[0].hotel || 'N/A'}`,
                   `👶 *Enfants / Children :* ${result[0].children_count || 1}`,
-                  `💰 *Total :* ${result[0].total_price || 0}€`,
+                  `💰 *Total :* ${result[0].total_price || 0}€ + 20% TVA`,
                   '',
                   `📍 Suivez votre réservation / Track your booking : ${trackUrl}`,
                   '',
