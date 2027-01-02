@@ -55,6 +55,11 @@ function calcWorkedHours(clockIn: string | null, clockOut: string | null): strin
   return hours.toFixed(1);
 }
 
+/** Added time blocks after the main slot, e.g. " + 18h00 – 21h30" (empty when there are none). */
+function extraSlotsText(inv: Pick<Booking, "extraTimes">): string {
+  return (inv.extraTimes || []).map((et) => ` + ${et.startTime} – ${et.endTime}`).join("");
+}
+
 function formatClockTime(iso: string | null): string {
   if (!iso) return "—";
   try {
@@ -199,7 +204,7 @@ export default function AdminInvoices() {
       ``,
       `*Service Details*`,
       `Caregiver: ${inv.nannyName || "Unassigned"}`,
-      `Time Slot: ${inv.startTime || formatClockTime(inv.clockIn)} – ${inv.endTime || formatClockTime(inv.clockOut)}`,
+      `Time Slot: ${inv.startTime || formatClockTime(inv.clockIn)} – ${inv.endTime || formatClockTime(inv.clockOut)}${extraSlotsText(inv)}`,
       `Service Hours: ${hours}h`,
       `Children: ${inv.childrenCount || 1}${inv.childrenAges ? ` (${inv.childrenAges})` : ""}`,
       ``,
@@ -470,7 +475,7 @@ export default function AdminInvoices() {
         const dateStr = invoiceDateLabel(inv);
         lines.push(`*#INV-${inv.id}* — ${dateStr}`);
         lines.push(`  Caregiver: ${inv.nannyName || "Unassigned"}`);
-        lines.push(`  Time: ${inv.startTime || formatClockTime(inv.clockIn)} – ${inv.endTime || formatClockTime(inv.clockOut)} (${hours}h)`);
+        lines.push(`  Time: ${inv.startTime || formatClockTime(inv.clockIn)} – ${inv.endTime || formatClockTime(inv.clockOut)}${extraSlotsText(inv)} (${hours}h)`);
         lines.push(`  Amount: ${inv.totalPrice || 0}€`);
         lines.push(``);
       }
@@ -861,9 +866,7 @@ function sharePdf(){
       const hours = bookedH > 0 ? bookedH.toFixed(1) : calcWorkedHours(inv.clockIn, inv.clockOut);
       const dateStr = invoiceDateLabel(inv);
       const mainSlot = `${inv.startTime || formatClockTime(inv.clockIn)} – ${inv.endTime || formatClockTime(inv.clockOut)}`;
-      const extraSlots = inv.extraTimes && inv.extraTimes.length > 0
-        ? inv.extraTimes.map((et: { startTime: string; endTime: string }) => ` + ${et.startTime} – ${et.endTime}`).join("")
-        : "";
+      const extraSlots = extraSlotsText(inv);
       return `
       <div class="card-row">
         <span class="card-row-label" style="flex-direction:column;align-items:flex-start;gap:2px;">
@@ -1515,7 +1518,7 @@ function sharePdf(){
                             const dateStr = invoiceDateLabel(inv);
                             lines.push(`*#INV-${inv.id}* — ${dateStr}`);
                             lines.push(`  Caregiver: ${inv.nannyName || "Unassigned"}`);
-                            lines.push(`  Time: ${inv.startTime || formatClockTime(inv.clockIn)} – ${inv.endTime || formatClockTime(inv.clockOut)} (${hours}h)`);
+                            lines.push(`  Time: ${inv.startTime || formatClockTime(inv.clockIn)} – ${inv.endTime || formatClockTime(inv.clockOut)}${extraSlotsText(inv)} (${hours}h)`);
                             lines.push(`  Amount: ${inv.totalPrice || 0}€`);
                             lines.push(``);
                           }
@@ -1608,7 +1611,7 @@ function sharePdf(){
                                 {invoiceDateLabel(inv)}
                               </span>
                               <span className="text-xs text-muted-foreground">· {inv.nannyName || "Unassigned"}</span>
-                              <span className="text-xs text-muted-foreground">· {inv.startTime || formatClockTime(inv.clockIn)} – {inv.endTime || formatClockTime(inv.clockOut)}</span>
+                              <span className="text-xs text-muted-foreground">· {inv.startTime || formatClockTime(inv.clockIn)} – {inv.endTime || formatClockTime(inv.clockOut)}{extraSlotsText(inv)}</span>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
@@ -1709,7 +1712,7 @@ function sharePdf(){
                     {inv.startTime && inv.endTime && (
                       <div className="flex justify-between px-4 py-2.5">
                         <span className="text-sm text-muted-foreground flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />Booked Time</span>
-                        <span className="text-sm font-medium text-foreground">{inv.startTime} – {inv.endTime}</span>
+                        <span className="text-sm font-medium text-foreground">{inv.startTime} – {inv.endTime}{extraSlotsText(inv)}</span>
                       </div>
                     )}
                     <div className="flex justify-between px-4 py-2.5">

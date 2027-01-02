@@ -19,7 +19,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { useData } from "../../context/DataContext";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
-import { calcTotalBookedHours, calcClientPrice, parseTimeToHours } from "@/utils/shiftHelpers";
+import { bookedSlotLabels, calcTotalBookedHours, calcClientPrice, parseTimeToHours } from "@/utils/shiftHelpers";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
 import { invoiceAmounts, fmtAmount, tvaRowsHtml, tvaNoteHtml, tvaWhatsAppLines } from "@/utils/tva";
@@ -264,7 +264,7 @@ export default function SupervisorParents() {
     const bookingLines = activeBookings.map((b) => {
       const hours = hoursForBooking(b);
       const dateStr = b.date ? format(parseISO(b.date), "dd MMM yyyy") : "—";
-      return `  ${dateStr} · ${b.startTime || "—"} – ${b.endTime || "—"} · ${hours.toFixed(1)}h · ${(b.totalPrice || 0)}€`;
+      return `  ${dateStr} · ${bookedSlotLabels(b).join(" + ")} · ${hours.toFixed(1)}h · ${(b.totalPrice || 0)}€`;
     }).join("\n");
 
     const msg = [
@@ -304,13 +304,15 @@ export default function SupervisorParents() {
       const hours = hoursForBooking(b);
       const taxi = taxiFeeForBooking(b);
       const base = basePriceForBooking(b);
-      const timeRange = b.clockIn && b.clockOut
+      // One clock-in/out can't describe several blocks, so list the booked ones
+      const slots = bookedSlotLabels(b);
+      const timeRange = slots.length === 1 && b.clockIn && b.clockOut
         ? `${formatClockTime(b.clockIn)} – ${formatClockTime(b.clockOut)}`
-        : `${b.startTime || "—"} – ${b.endTime || "—"}`;
+        : slots.join("<br/>");
       const dateStr = b.date ? format(parseISO(b.date), "dd MMM yyyy") : "—";
       let row = `<tr>
         <td>${dateStr}</td>
-        <td>${timeRange}</td>
+        <td style="white-space:nowrap;">${timeRange}</td>
         <td>${hours.toFixed(1)}h</td>
         <td>${b.nannyName || "—"}</td>
         <td>${base}€</td>

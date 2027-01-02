@@ -178,6 +178,18 @@ export function parseExtraTimes(json?: string | null): Array<{ startTime: string
   }
 }
 
+/** Every booked time block as display text (main slot first), e.g. ["07h30 – 10h00", "18h00 – 21h30"]. */
+export function bookedSlotLabels(b: {
+  startTime: string;
+  endTime?: string | null;
+  extraTimes?: Array<{ startTime: string; endTime: string }> | null;
+}): string[] {
+  return [
+    `${b.startTime || "—"} – ${b.endTime || "—"}`,
+    ...(b.extraTimes || []).filter((t) => t.startTime && t.endTime).map((t) => `${t.startTime} – ${t.endTime}`),
+  ];
+}
+
 /** Check if two time ranges overlap, handling overnight shifts (e.g. 20h00-02h00) */
 export function timesOverlap(start1: string, end1: string, start2: string, end2: string): boolean {
   const s1 = parseTimeToHours(start1);

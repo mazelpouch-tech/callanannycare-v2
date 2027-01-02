@@ -46,7 +46,7 @@ export function invoiceAmounts(bookings: InvoicedBooking[]): InvoiceAmounts {
     total: (cents + tvaCents) / 100,
     hasTva: taxable.length > 0,
     tvaLabel: mixed ? `TVA (${TVA_PERCENT}% of ${fmtAmount(taxableCents / 100)}€)` : `TVA (${TVA_PERCENT}%)`,
-    note: mixed ? `${TVA_NOTE} Bookings paid before 1 January 2027 are excluded.` : TVA_NOTE,
+    note: TVA_NOTE,
   };
 }
 
