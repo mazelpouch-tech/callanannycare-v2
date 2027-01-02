@@ -779,6 +779,18 @@ export interface InvoiceEmailData {
   locale: string;
   billedTo?: string;
   collectedAt?: string | Date | null;
+  /** extra_times column: JSON array of added time blocks */
+  extraTimes?: string | null;
+}
+
+/** Added time blocks from the extra_times JSON column (empty when missing or malformed). */
+function parseExtraBlocks(json?: string | null): { start_time: string; end_time: string }[] {
+  try {
+    const blocks = JSON.parse(json || '[]');
+    return Array.isArray(blocks) ? blocks.filter((b) => b?.start_time && b?.end_time) : [];
+  } catch {
+    return [];
+  }
 }
 
 function formatClockTime(isoString: string): string {
@@ -839,9 +851,13 @@ export async function sendInvoiceEmail(data: InvoiceEmailData): Promise<void> {
   const locale: Locale = data.locale === 'fr' ? 'fr' : 'en';
   const s = t(locale);
 
+  const extraBlocks = parseExtraBlocks(data.extraTimes);
+
   // Use booked hours for parent-facing invoice; fall back to clock hours if no booked times
   const bookedHours = data.startTime && data.endTime
-    ? calcBookedHoursServer(data.startTime, data.endTime)
+    ? [{ start_time: data.startTime, end_time: data.endTime }, ...extraBlocks]
+        .reduce((sum, b) => sum + Number(calcBookedHoursServer(b.start_time, b.end_time)), 0)
+        .toFixed(1)
     : calculateHours(data.clockIn, data.clockOut);
 
   const subtotalCents = Math.round((Number(data.totalPrice) || 0) * 100);
@@ -894,7 +910,7 @@ export async function sendInvoiceEmail(data: InvoiceEmailData): Promise<void> {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #f0f0f0;border-radius:8px;overflow:hidden;">
       ${row(s.dateOfService, data.date)}
       ${row(s.caregiver, data.nannyName)}
-      ${row(s.scheduledTime, data.startTime && data.endTime ? `${data.startTime} - ${data.endTime}` : data.startTime)}
+      ${row(s.scheduledTime, [data.startTime && data.endTime ? `${data.startTime} - ${data.endTime}` : data.startTime, ...extraBlocks.map((b) => `${b.start_time} - ${b.end_time}`)].join('<br>'))}
       ${row(s.hoursWorked, `${bookedHours} ${s.hours}`)}
       ${row(s.children, `${data.childrenCount}`)}
       ${row(s.accommodation, data.hotel || 'N/A')}

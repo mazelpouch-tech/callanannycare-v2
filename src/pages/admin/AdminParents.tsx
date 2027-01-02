@@ -30,7 +30,7 @@ import {
 import { format, parseISO, startOfMonth, endOfMonth, subDays } from "date-fns";
 import { useData } from "../../context/DataContext";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
-import { calcTotalBookedHours, calcClientPrice, getSaturdayPeriod, formatPeriodLabel, toDateStr, parseTimeToHours } from "@/utils/shiftHelpers";
+import { bookedSlotLabels, calcTotalBookedHours, calcClientPrice, getSaturdayPeriod, formatPeriodLabel, toDateStr, parseTimeToHours } from "@/utils/shiftHelpers";
 import type { Booking } from "@/types";
 import { downloadInvoicePdf } from "@/utils/invoicePdf";
 import { invoiceAmounts, fmtAmount, tvaRowsHtml, tvaNoteHtml, tvaWhatsAppLines } from "@/utils/tva";
@@ -426,7 +426,7 @@ export default function AdminParents() {
     const bookingLines = activeBookings.map((b) => {
       const hours = hoursForBooking(b);
       const dateStr = b.date ? format(parseISO(b.date), "dd MMM yyyy") : "—";
-      return `  ${dateStr} · ${b.startTime || "—"} – ${b.endTime || "—"} · ${hours.toFixed(1)}h · ${(b.totalPrice || 0)}€`;
+      return `  ${dateStr} · ${bookedSlotLabels(b).join(" + ")} · ${hours.toFixed(1)}h · ${(b.totalPrice || 0)}€`;
     }).join("\n");
 
     const msg = [
@@ -489,7 +489,7 @@ export default function AdminParents() {
       ``,
       `*Service Details*`,
       `Caregiver: ${b.nannyName || "Unassigned"}`,
-      `Time: ${b.startTime || "—"} – ${b.endTime || "—"}`,
+      `Time: ${bookedSlotLabels(b).join(" + ")}`,
       `Hours: ${hours.toFixed(1)}h`,
       `Children: ${b.childrenCount || 1}${b.childrenAges ? ` (${b.childrenAges})` : ""}`,
       ``,
@@ -536,13 +536,15 @@ export default function AdminParents() {
       const hours = hoursForBooking(b);
       const taxi = taxiFeeForBooking(b);
       const base = basePriceForBooking(b);
-      const timeRange = b.clockIn && b.clockOut
+      // One clock-in/out can't describe several blocks, so list the booked ones
+      const slots = bookedSlotLabels(b);
+      const timeRange = slots.length === 1 && b.clockIn && b.clockOut
         ? `${formatClockTime(b.clockIn)} – ${formatClockTime(b.clockOut)}`
-        : `${b.startTime || "—"} – ${b.endTime || "—"}`;
+        : slots.join("<br/>");
       const dateStr = b.date ? format(parseISO(b.date), "dd MMM yyyy") : "—";
       let row = `<tr>
         <td>${dateStr}</td>
-        <td>${timeRange}</td>
+        <td style="white-space:nowrap;">${timeRange}</td>
         <td>${hours.toFixed(1)}h</td>
         <td>${b.nannyName || "—"}</td>
         <td>${base}€</td>
@@ -1759,7 +1761,7 @@ function sharePdf(){
                           <div className="flex justify-between">
                             <div className="flex items-center gap-3">
                               <span className="text-muted-foreground">{b.date ? format(parseISO(b.date), "dd MMM") : "—"}</span>
-                              <span className="text-foreground">{b.startTime || "—"} – {b.endTime || "—"}</span>
+                              <span className="text-foreground">{bookedSlotLabels(b).map((slot, i) => <span key={i} className="block whitespace-nowrap">{slot}</span>)}</span>
                               <span className="text-muted-foreground">{hours.toFixed(1)}h</span>
                             </div>
                             <span className="font-bold text-foreground">{base}€</span>

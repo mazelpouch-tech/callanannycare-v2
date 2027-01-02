@@ -879,6 +879,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             locale: result[0].locale || 'en',
             billedTo: result[0].billed_to || '',
             collectedAt: result[0].collected_at,
+            extraTimes: result[0].extra_times,
           });
         } catch (resendError: unknown) {
           console.error('Resend invoice email failed:', resendError);
